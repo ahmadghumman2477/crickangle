@@ -37,3 +37,4 @@ footer{background:#071827}.cols{display:grid;grid-template-columns:2fr 1fr 1fr 1
 @media(max-width:520px){.four{grid-template-columns:1fr}}
 form button{background:#36BDF2}footer a{text-decoration:none}
 .card>div{padding:0 14px}.card>h3:first-child,.card>small+h3{padding-top:4px}.card>p:last-child{padding-bottom:4px}.filters{margin:12px 0}.tabs+.note,#out{margin-top:12px}
+#rk .tabs{margin-bottom:10px}#rt table{margin-top:6px}
