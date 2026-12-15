@@ -38,3 +38,5 @@ footer{background:#071827}.cols{display:grid;grid-template-columns:2fr 1fr 1fr 1
 form button{background:#36BDF2}footer a{text-decoration:none}
 .card>div{padding:0 14px}.card>h3:first-child,.card>small+h3{padding-top:4px}.card>p:last-child{padding-bottom:4px}.filters{margin:12px 0}.tabs+.note,#out{margin-top:12px}
 #rk .tabs{margin-bottom:10px}#rt table{margin-top:6px}
+
+.fl{width:24px;height:18px;object-fit:cover;vertical-align:-3px;margin-right:4px;border-radius:2px}#feat{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.list{max-height:560px;overflow:auto}textarea,#f input{padding:10px;border:1px solid #718096;border-radius:4px;font:inherit}

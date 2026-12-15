@@ -11,7 +11,7 @@ async function draw(){
   try{
     const r=await fetch('/api/rankings?f='+g.toLowerCase()+'-'+f);if(!r.ok)throw 0;const d=await r.json();
     if(mine!==g+f)return;
-    rt.innerHTML='<table><tr><th>Pos</th><th>Team</th><th>Rating</th></tr>'+d.teams.slice(0,limit).map(t=>`<tr><td>${t.pos}</td><td>${e(t.team)}</td><td>${e(t.rating)}</td></tr>`).join('')+'</table><p><small>Source: ICC rankings'+(d.date?', '+e(d.date):'')+', via Wikipedia. Official table: <a href="https://www.icc-cricket.com/rankings" target="_blank" rel="noopener">icc-cricket.com</a></small></p>'+(box.dataset.limit?'<p><a href="/rankings">View all rankings</a></p>':'');
+    rt.innerHTML='<table><tr><th>Pos</th><th>Team</th><th>Rating</th></tr>'+d.teams.slice(0,limit).map(t=>`<tr><td>${t.pos}</td><td>${flag(t.team)} ${e(t.team)}</td><td>${e(t.rating)}</td></tr>`).join('')+'</table><p><small>Source: ICC rankings'+(d.date?', '+e(d.date):'')+', via Wikipedia. Official table: <a href="https://www.icc-cricket.com/rankings" target="_blank" rel="noopener">icc-cricket.com</a></small></p>'+(box.dataset.limit?'<p><a href="/rankings">View all rankings</a></p>':'');
   }catch{rt.innerHTML='<p>Rankings are unavailable right now. <a href="https://www.icc-cricket.com/rankings" target="_blank" rel="noopener">View the official ICC rankings</a>.</p>'}
 }
 draw();}
