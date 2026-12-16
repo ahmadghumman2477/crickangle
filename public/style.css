@@ -48,3 +48,5 @@ form button{background:#36BDF2}footer a{text-decoration:none}
 nav .hs{position:relative}.hs input{width:250px;background:#fff;color:#252F3A}#hits{position:absolute;top:46px;left:0;right:0;background:#102B3A;color:#fff;padding:8px 12px;border-radius:6px;z-index:20}#hits:empty{display:none}#hits p{margin:6px 0}.sep{font-size:12px;text-transform:uppercase;color:#36BDF2;padding-top:6px}
 @media(max-width:900px){.hs,.hs input{width:100%;box-sizing:border-box}}
 article h2{margin-top:28px}
+
+.logo img{height:42px;width:auto;background:#fff;border-radius:8px;padding:3px 6px;box-sizing:content-box}.logo{gap:12px}.logo span{font-size:30px}.cols{grid-template-columns:2fr 1fr 1fr 1fr 1fr}@media(max-width:900px){.cols{grid-template-columns:1fr}}

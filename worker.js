@@ -67,8 +67,9 @@ async function news(request,env,url){
     const a=await env.CACHE.get('news:'+p.slice(7),'json');
     const shell=await (await env.ASSETS.fetch(new URL('/about',url))).text();
     const body=a?`<article><small>${esc(a.category)} · ${new Date(a.at).toLocaleDateString('en-GB',{dateStyle:'long'})}</small><h1>${esc(a.title)}</h1>${a.img?`<img src="/api/img/${a.id}" alt="${esc(a.title)}" style="max-width:100%;border-radius:8px">`:''}${a.body.split(/\n\s*\n/).map(x=>`<p>${esc(x)}</p>`).join('')}</article>`:'<article><h1>Story not found</h1><p><a href="/news">Back to news</a></p></article>';
-    const page=shell.replace(/<main class="w">[\s\S]*<\/main>/,()=>`<main class="w">${body}</main>`).replace(/<title>.*?<\/title>/,()=>`<title>${esc(a?a.title:'Not found')} | Cricket Angle</title>`).replace(/<meta name="description" content="[^"]*">/,()=>`<meta name="description" content="${esc(a?a.summary:'')}">`);
-    return new Response(page,{status:a?200:404,headers:{'content-type':'text/html;charset=utf-8'}});
+    const page=shell.replace(/<main class="w">[\s\S]*<\/main>/,()=>`<main class="w">${body}</main>`).replace(/<title>.*?<\/title>/,()=>`<title>${esc(a?a.title:'Not found')} | CrickAngle</title>`).replace(/<meta name="description" content="[^"]*">/,()=>`<meta name="description" content="${esc(a?a.summary:'')}">`).replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${esc(a?a.title:'Not found')}">`).replace(/<meta property="og:description" content="[^"]*">/,()=>`<meta property="og:description" content="${esc(a?a.summary:'')}">`).replace('https://crickangle.com/og.png',()=>a&&a.img?url.origin+'/api/img/'+a.id:'https://crickangle.com/og.png');
+    const share=page.replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${esc(a?a.title:'Not found')}">`).replace(/<meta property="og:description" content="[^"]*">/,()=>`<meta property="og:description" content="${esc(a?a.summary:'')}">`).replace('https://crickangle.com/og.png',()=>a&&a.img?url.origin+'/api/img/'+a.id:'https://crickangle.com/og.png');
+    return new Response(share,{status:a?200:404,headers:{'content-type':'text/html;charset=utf-8'}});
   }
   if(m==='GET'&&url.searchParams.get('id')){
     if(!authed(request,env))return json({error:'no'},401);
