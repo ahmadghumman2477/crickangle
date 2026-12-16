@@ -1,7 +1,7 @@
 const out=document.getElementById('out'),note=document.getElementById('note');
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const when=m=>m.dateTimeGMT?new Date(m.dateTimeGMT.replace(/Z?$/,'Z')).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):e(m.date);
-const card=(m,live)=>`<a class="card" href="#card=${e(m.id)}">${live?'<small>● In progress</small>':''}<h3>${(m.teams||[]).map(flag).join('')} ${e(m.name)}</h3>${(m.score||[]).map(s=>`<div><b>${e(s.inning)}</b> ${e(s.r)}/${e(s.w)} (${e(s.o)})</div>`).join('')}<p>${when(m)} · ${e(m.venue)}<br>${e(m.status)}</p></a>`;
+const card=(m,live)=>`<a class="card" href="#card=${e(m.id)}">${live?'<small>● In progress</small>':''}<h3>${flags(m)} ${e(m.name)}</h3>${(m.score||[]).map(s=>`<div><b>${e(s.inning)}</b> ${e(s.r)}/${e(s.w)} (${e(s.o)})</div>`).join('')}<p>${when(m)} · ${e(m.venue)}<br>${e(m.status)}</p></a>`;
 const table=(h,rows)=>`<div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${e(x)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 const bar=document.createElement('div');bar.className='tabs filters';out.before(bar);
 let filter='All';

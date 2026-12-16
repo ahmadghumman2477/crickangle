@@ -4,16 +4,17 @@
 <input id="t" placeholder="Headline" required maxlength="160"><input id="c" placeholder="Category (News, Analysis, Prediction, Guide, Pakistan...)" maxlength="30">
 <textarea id="s" placeholder="Short summary (shown on cards)" rows="2" maxlength="300" required></textarea>
 <textarea id="b" placeholder="Full story. Leave a blank line between paragraphs." rows="12" required></textarea>
-<label>Photo (optional): <input id="i" type="file" accept="image/*"></label><p><small>Only upload photos you own or have a licence for.</small></p>
-<button>Publish</button><p id="m" role="status"></p></form>
+<label><input id="h" type="checkbox"> Show in the top banner (slideshow)</label><input id="eid" type="hidden"><label>Photo (optional): <input id="i" type="file" accept="image/*"></label><p><small>Photos are cropped to 16:9 automatically (best: 1600×900 or larger, with no text on the picture). Only upload photos you own or have a licence for.</small></p>
+<button id="sv">Publish</button> <button type="button" id="cx" hidden>Cancel edit</button><p id="m" role="status"></p></form>
 <h2>Published stories</h2><div id="list"></div></div></main>
 <script>
 const $=s=>document.querySelector(s),H=()=>({'x-admin':sessionStorage.pw||''}),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-async function list(){const r=await(await fetch('/api/news')).json();$('#list').innerHTML=r.items.map(i=>`<p>${esc(i.title)} <small>(${esc(i.category)})</small> <button data-d="${i.id}">Delete</button></p>`).join('')||'<p>No stories yet.</p>';document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this story?')){await fetch('/api/news?id='+b.dataset.d,{method:'DELETE',headers:H()});list()}})}
+async function list(){const r=await(await fetch('/api/news')).json();$('#list').innerHTML=r.items.map(i=>`<p><b>${esc(i.title)}</b> <small>(${esc(i.category)}${i.hero?' · in banner':''})</small> <button data-e="${i.id}">Edit</button> <button data-d="${i.id}">Delete</button></p>`).join('')||'<p>No stories yet.</p>';document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this story?')){await fetch('/api/news?id='+b.dataset.d,{method:'DELETE',headers:H()});list()}});document.querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{const d=await(await fetch('/api/news?id='+b.dataset.e,{headers:H()})).json();$('#eid').value=b.dataset.e;$('#t').value=d.title;$('#c').value=d.category;$('#s').value=d.summary;$('#b').value=d.body;$('#h').checked=!!d.hero;$('#sv').textContent='Save changes';$('#cx').hidden=false;scrollTo(0,0)})}
+$('#cx').onclick=()=>{$('#f').reset();$('#eid').value='';$('#sv').textContent='Publish';$('#cx').hidden=true};
 async function enter(){const r=await fetch('/api/auth',{headers:H()});if(r.ok){$('#login').hidden=true;$('#panel').hidden=false;list()}else $('#lm').textContent='Wrong password or password not set.'}
 $('#go').onclick=()=>{sessionStorage.pw=$('#pw').value;enter()};if(sessionStorage.pw)enter();
-function shrink(file){return new Promise(res=>{if(!file)return res(null);const im=new Image();im.onload=()=>{const k=Math.min(1,1200/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};im.src=URL.createObjectURL(file)})}
+function shrink(file){return new Promise(res=>{if(!file)return res(null);const im=new Image();im.onload=()=>{const W=1280,Hh=720,c=document.createElement('canvas');c.width=W;c.height=Hh;const s=Math.max(W/im.width,Hh/im.height),w=im.width*s,h=im.height*s;c.getContext('2d').drawImage(im,(W-w)/2,(Hh-h)/2,w,h);res(c.toDataURL('image/jpeg',.82))};im.src=URL.createObjectURL(file)})}
 $('#f').onsubmit=async e=>{e.preventDefault();$('#m').textContent='Publishing…';const image=await shrink($('#i').files[0]);
-const r=await fetch('/api/news',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({title:$('#t').value,category:$('#c').value||'News',summary:$('#s').value,body:$('#b').value,image})}),d=await r.json();
-$('#m').innerHTML=r.ok?`Published. <a href="/story/${d.id}">View story</a>`:esc(d.error||'Failed');if(r.ok){e.target.reset();list()}};
+const ed=$('#eid').value,r=await fetch('/api/news'+(ed?'?id='+ed:''),{method:ed?'PUT':'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({title:$('#t').value,category:$('#c').value||'News',summary:$('#s').value,body:$('#b').value,image,hero:$('#h').checked})}),d=await r.json();
+$('#m').innerHTML=r.ok?`Saved. <a href="/story/${d.id}">View story</a>`:esc(d.error||'Failed');if(r.ok){e.target.reset();$('#eid').value='';$('#sv').textContent='Publish';$('#cx').hidden=true;list()}};
 </script></body></html>

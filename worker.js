@@ -37,7 +37,13 @@ export default {
   async fetch(request, env) {
     if (new URL(request.url).pathname === '/api/rankings') return rankings(request, env);
     const url = new URL(request.url), p = url.pathname;
-    if (p === '/api/news' || p === '/api/auth' || p.startsWith('/api/img/') || p.startsWith('/story/')) return news(request, env, url);
+    if (p === '/sitemap.xml') {
+      const idx = (await env.CACHE.get('news:index', 'json')) || [];
+      const pg = ['', 'latest', 'fixtures', 'rankings', 'predictions', 'about', 'contact', 'privacy', 'terms', 'editorial-policy', 'disclaimer'];
+      const urls = [...pg.map(x => url.origin + '/' + x), ...idx.map(i => url.origin + '/story/' + i.id)];
+      return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => '<url><loc>' + u + '</loc></url>').join('') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
+    }
+    if (p === '/api/news' || p === '/api/auth' || p === '/api/predict' || p.startsWith('/api/img/') || p.startsWith('/story/')) return news(request, env, url);
     const match = new URL(request.url).pathname.match(/^\/api\/([a-z]+)$/);
     if (match && request.method === 'GET') {
       return onRequestGet({ request, env, params: { type: match[1] } });
@@ -51,6 +57,7 @@ const authed=(r,env)=>!!env.ADMIN_PASSWORD&&r.headers.get('x-admin')===env.ADMIN
 const readIndex=async env=>(await env.CACHE.get('news:index','json'))||[];
 async function news(request,env,url){
   const p=url.pathname,m=request.method;
+  if(p==='/api/predict')return predict(request,env);
   if(p==='/api/auth')return authed(request,env)?json({ok:true}):json({error:'no'},401);
   if(p.startsWith('/api/img/')){
     const b=await env.CACHE.get('img:'+p.slice(9));if(!b)return new Response('',{status:404});
@@ -63,6 +70,10 @@ async function news(request,env,url){
     const page=shell.replace(/<main class="w">[\s\S]*<\/main>/,()=>`<main class="w">${body}</main>`).replace(/<title>.*?<\/title>/,()=>`<title>${esc(a?a.title:'Not found')} | Cricket Angle</title>`).replace(/<meta name="description" content="[^"]*">/,()=>`<meta name="description" content="${esc(a?a.summary:'')}">`);
     return new Response(page,{status:a?200:404,headers:{'content-type':'text/html;charset=utf-8'}});
   }
+  if(m==='GET'&&url.searchParams.get('id')){
+    if(!authed(request,env))return json({error:'no'},401);
+    return json(await env.CACHE.get('news:'+url.searchParams.get('id'),'json')||{});
+  }
   if(m==='GET'){
     const q=(url.searchParams.get('q')||'').toLowerCase();
     const items=(await readIndex(env)).filter(i=>!q||(i.title+' '+i.summary+' '+i.category).toLowerCase().includes(q));
@@ -74,10 +85,21 @@ async function news(request,env,url){
     if(!b.title||!b.body||!b.summary)return json({error:'Headline, summary and story are required'},400);
     const id=Date.now().toString(36),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:Date.now(),img:!!img};
+    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:Date.now(),img:!!img,hero:!!b.hero};
     await env.CACHE.put('news:'+id,JSON.stringify({...item,body:String(b.body).slice(0,30000)}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify([item,...await readIndex(env)]));
+    return json({ok:true,id});
+  }
+  if(m==='PUT'){
+    const id=url.searchParams.get('id')||'',old=await env.CACHE.get('news:'+id,'json');
+    if(!old)return json({error:'not found'},404);
+    const b=await request.json(),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
+    if(img&&img.length>2e6)return json({error:'Image too large'},400);
+    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:old.at,img:old.img||!!img,hero:!!b.hero};
+    await env.CACHE.put('news:'+id,JSON.stringify({...meta,body:b.body!=null?String(b.body).slice(0,30000):old.body}));
+    if(img)await env.CACHE.put('img:'+id,img);
+    await env.CACHE.put('news:index',JSON.stringify((await readIndex(env)).map(i=>i.id===id?meta:i)));
     return json({ok:true,id});
   }
   if(m==='DELETE'){
@@ -87,4 +109,25 @@ async function news(request,env,url){
     return json({ok:true});
   }
   return json({error:'bad request'},405);
+}
+
+const NAT=/^(afghanistan|australia|bangladesh|england|india|ireland|new zealand|pakistan|south africa|sri lanka|west indies|zimbabwe|united states( of america)?|usa|namibia|nepal|netherlands|scotland|oman|canada|uganda|kenya|hong kong|united arab emirates|uae|papua new guinea|italy)$/i;
+const isIntl=m=>!/premier league|super league|big bash|t20 league|league t20|\b(ipl|psl|bbl|bpl|cpl|lpl|mlc)\b/i.test(m.name)&&(/\bicc\b|world cup|asia cup|tour of|tri[- ]?series/i.test(m.name)||(m.teams||[]).every(t=>NAT.test(t.trim())));
+async function predict(request,env){
+  if(request.method==='POST'){
+    const {id,pick}=await request.json().catch(()=>({}));
+    if(!/^[0-9a-f-]{36}$/i.test(id||'')||![0,1].includes(pick))return json({error:'bad request'},400);
+    const up=await env.CACHE.get('v2:matches','json'),m=up&&up.data.find(x=>x.id===id);
+    if(!m||m.matchStarted)return json({error:'Voting is closed for this match'},400);
+    const ip=request.headers.get('cf-connecting-ip')||'',h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip+id)))].slice(0,8).map(b=>b.toString(16)).join('');
+    const c=(await env.CACHE.get('pred:'+id,'json'))||[0,0];
+    if(!await env.CACHE.get('pv:'+id+':'+h)){c[pick]++;await env.CACHE.put('pred:'+id,JSON.stringify(c),{expirationTtl:5184000});await env.CACHE.put('pv:'+id+':'+h,'1',{expirationTtl:5184000})}
+    return json({counts:c});
+  }
+  await onRequestGet({request,env,params:{type:'upcoming'}});
+  const up=await env.CACHE.get('v2:matches','json');
+  const t=m=>Date.parse((m.dateTimeGMT||'')+'Z')||0;
+  const list=((up&&up.data)||[]).filter(m=>!m.matchStarted&&m.teams&&m.teams.length===2&&!/tbc/i.test(m.teams.join())&&isIntl(m)).sort((a,b)=>t(a)-t(b)).slice(0,10);
+  const items=await Promise.all(list.map(async m=>({id:m.id,name:m.name,teams:m.teams,teamInfo:m.teamInfo,dateTimeGMT:m.dateTimeGMT,venue:m.venue,counts:(await env.CACHE.get('pred:'+m.id,'json'))||[0,0]})));
+  return json({items});
 }
