@@ -1,20 +1,75 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin | CrickAngle</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#071827"><meta property="og:site_name" content="CrickAngle"><meta property="og:type" content="website"><meta property="og:image" content="https://crickangle.com/og.png"><meta name="twitter:card" content="summary_large_image"><meta property="og:title" content="Admin | CrickAngle"></head><body><main class="w"><h1>Admin</h1>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin | CrickAngle</title><link rel="icon" href="/favicon-192.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&display=swap"><link rel="stylesheet" href="/style.css"></head><body><main class="w"><h1>Admin</h1>
 <div id="login"><p><input id="pw" type="password" placeholder="Admin password"> <button id="go">Log in</button></p><p id="lm"></p></div>
-<div id="panel" hidden><h2>Add a story</h2><form id="f" style="display:grid;gap:10px;max-width:720px">
+<div id="panel" hidden>
+<h2>Cricket radar</h2><p><small>Latest cricket headlines from public news feeds. Use them as ideas, then write your own story. Do not copy their text.</small></p>
+<p><input id="rq" placeholder="Search a player, team or league (blank = all cricket)"> <button type="button" id="rg">Search</button></p><div id="rl"></div>
+<h2 id="ft">Add a story</h2>
+<form id="f" style="display:grid;gap:10px;max-width:720px">
 <input id="t" placeholder="Headline" required maxlength="160"><input id="c" placeholder="Category (News, Analysis, Prediction, Guide, Pakistan...)" maxlength="30">
 <textarea id="s" placeholder="Short summary (shown on cards)" rows="2" maxlength="300" required></textarea>
 <textarea id="b" placeholder="Full story. Leave a blank line between paragraphs." rows="12" required></textarea>
-<label><input id="h" type="checkbox"> Show in the top banner (slideshow)</label><input id="eid" type="hidden"><label>Photo (optional): <input id="i" type="file" accept="image/*"></label><p><small>Photos are cropped to 16:9 automatically (best: 1600×900 or larger, with no text on the picture). Only upload photos you own or have a licence for.</small></p>
+<label><input id="h" type="checkbox"> Show in the top banner (slideshow)</label><input id="eid" type="hidden">
+<label>Photo (optional): <input id="i" type="file" accept="image/*"></label><p id="warn"></p>
+<div id="ed" hidden><p><small>1. Click the face (or the main subject) on this small photo, so it always stays in view.</small></p><canvas id="th" style="max-width:320px;width:100%;cursor:crosshair;border-radius:6px"></canvas>
+<p><small>2. This is how it will look.</small></p><canvas id="pv" width="960" height="540" style="width:100%;max-width:640px;border-radius:8px"></canvas>
+<label><input id="ov" type="checkbox"> Put the headline on the picture (CrickAngle style)</label><input id="ot" placeholder="Text on the picture (blank = the headline)">
+<p><button type="button" id="d1">Download 16:9 graphic</button> <button type="button" id="d2">Download Instagram post</button></p></div>
+<p><small>Only use photos you own or have a licence for. Bigger photos (1600 px wide or more) look sharper.</small></p>
 <button id="sv">Publish</button> <button type="button" id="cx" hidden>Cancel edit</button><p id="m" role="status"></p></form>
 <h2>Published stories</h2><div id="list"></div></div></main>
 <script>
 const $=s=>document.querySelector(s),H=()=>({'x-admin':sessionStorage.pw||''}),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-async function list(){const r=await(await fetch('/api/news')).json();$('#list').innerHTML=r.items.map(i=>`<p><b>${esc(i.title)}</b> <small>(${esc(i.category)}${i.hero?' · in banner':''})</small> <button data-e="${i.id}">Edit</button> <button data-d="${i.id}">Delete</button></p>`).join('')||'<p>No stories yet.</p>';document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this story?')){await fetch('/api/news?id='+b.dataset.d,{method:'DELETE',headers:H()});list()}});document.querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{const d=await(await fetch('/api/news?id='+b.dataset.e,{headers:H()})).json();$('#eid').value=b.dataset.e;$('#t').value=d.title;$('#c').value=d.category;$('#s').value=d.summary;$('#b').value=d.body;$('#h').checked=!!d.hero;$('#sv').textContent='Save changes';$('#cx').hidden=false;scrollTo(0,0)})}
-$('#cx').onclick=()=>{$('#f').reset();$('#eid').value='';$('#sv').textContent='Publish';$('#cx').hidden=true};
-async function enter(){const r=await fetch('/api/auth',{headers:H()});if(r.ok){$('#login').hidden=true;$('#panel').hidden=false;list()}else $('#lm').textContent='Wrong password or password not set.'}
+let img=null,px=.5,py=.3;
+const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+function cover(c,im,x,y,w,h){const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.drawImage(im,x-(dw-w)*px,y-(dh-h)*py,dw,dh);c.restore()}
+function lines(g,text,max){const out=[];let l='';for(const w of text.split(/\s+/)){const t=l?l+' '+w:w;if(g.measureText(t).width>max&&l){out.push(l);l=w}else l=t}if(l)out.push(l);return out}
+async function art(w,h,post,over){
+  await document.fonts.load('italic 800 60px "Barlow Condensed"');
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),ph=post?Math.round(h*.7):h;
+  g.fillStyle='#071827';g.fillRect(0,0,w,h);if(img)cover(g,img,0,0,w,ph);
+  if(!over&&!post)return c;
+  const gr=g.createLinearGradient(0,ph*.5,0,ph);gr.addColorStop(0,'rgba(7,24,39,0)');gr.addColorStop(1,'rgba(7,24,39,.96)');g.fillStyle=gr;g.fillRect(0,0,w,ph);
+  const pad=w*.05,fs=post?w*.092:w*.058;g.textBaseline='alphabetic';
+  const lg=await load('/icon-light.png'),ph2=fs*.8;g.fillStyle='rgba(7,24,39,.88)';g.fillRect(pad,pad,w*(post?.46:.27),ph2*1.5);
+  if(lg)g.drawImage(lg,pad+ph2*.2,pad+ph2*.25,lg.width*ph2/lg.height,ph2);
+  g.font=`italic 800 ${ph2*.8}px "Barlow Condensed"`;g.fillStyle='#fff';const tx=pad+ph2*.2+(lg?lg.width*ph2/lg.height:0)+ph2*.3,ty=pad+ph2*1.02;g.fillText('CRICK',tx,ty);g.fillStyle='#4CC3FF';g.fillText('ANGLE',tx+g.measureText('CRICK').width,ty);
+  g.font=`italic 800 ${fs}px "Barlow Condensed"`;
+  const text=($('#ot').value||$('#t').value||'Your headline here').toUpperCase(),L=lines(g,text,w-2*pad).slice(0,4),bottom=post?h-w*.14:h-pad*1.1;
+  L.forEach((s,i)=>{g.fillStyle=i===L.length-1&&L.length>1?'#4CC3FF':'#fff';g.fillText(s,pad,bottom-(L.length-1-i)*fs*1.02)});
+  if(post){g.font=`600 ${w*.028}px Inter,sans-serif`;g.fillStyle='#fff';g.fillText('Read the full story',pad,h-w*.05);g.fillStyle='#4CC3FF';g.textAlign='right';g.fillText('crickangle.com',w-pad,h-w*.05);g.textAlign='left'}
+  return c;
+}
+async function redraw(){
+  if(!img)return $('#ed').hidden=true;$('#ed').hidden=false;
+  const th=$('#th'),k=Math.min(1,320/img.width);th.width=img.width*k;th.height=img.height*k;const g=th.getContext('2d');g.drawImage(img,0,0,th.width,th.height);
+  const cx=(th.width*0+0),s=Math.max(960/img.width,540/img.height),rx=960/(img.width*s),ry=540/(img.height*s);
+  const x0=(1-rx)*px*th.width,y0=(1-ry)*py*th.height;g.strokeStyle='#4CC3FF';g.lineWidth=3;g.strokeRect(x0,y0,rx*th.width,ry*th.height);
+  const pc=await art(960,540,false,$('#ov').checked);$('#pv').getContext('2d').drawImage(pc,0,0);
+}
+$('#th').onclick=e=>{const r=e.target.getBoundingClientRect(),cx=(e.clientX-r.left)/r.width,cy=(e.clientY-r.top)/r.height,s=Math.max(960/img.width,540/img.height),rx=960/(img.width*s),ry=540/(img.height*s);
+  px=rx>=1?.5:Math.min(1,Math.max(0,(Math.min(1-rx,Math.max(0,cx-rx/2)))/(1-rx)));py=ry>=1?.5:Math.min(1,Math.max(0,(Math.min(1-ry,Math.max(0,cy-ry/2)))/(1-ry)));redraw()};
+['ov','ot','t'].forEach(id=>$('#'+id).addEventListener('input',()=>redraw()));
+$('#i').onchange=async e=>{const f=e.target.files[0];img=null;$('#warn').textContent='';if(f){img=await load(URL.createObjectURL(f));px=.5;py=.25;if(img&&img.width<1000)$('#warn').textContent='This photo is small ('+img.width+' px wide) and may look blurry. A larger photo will look sharper.'}redraw()};
+const dl=(c,n)=>c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()},'image/jpeg',.92);
+$('#d1').onclick=async()=>dl(await art(1920,1080,false,true),'crickangle-16x9.jpg');$('#d2').onclick=async()=>dl(await art(1080,1350,true,true),'crickangle-instagram.jpg');
+async function payload(){
+  if(!img)return {};
+  if($('#ov').checked)return {image:(await art(1600,900,false,true)).toDataURL('image/jpeg',.88),fx:50,fy:50};
+  const k=Math.min(1,1600/img.width),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return {image:c.toDataURL('image/jpeg',.86),fx:Math.round(px*100),fy:Math.round(py*100)};
+}
+function reset(){$('#f').reset();$('#eid').value='';$('#sv').textContent='Publish';$('#ft').textContent='Add a story';$('#cx').hidden=true;img=null;$('#warn').textContent='';redraw()}
+async function list(){const r=await(await fetch('/api/news')).json();$('#list').innerHTML=r.items.map(i=>`<p><b>${esc(i.title)}</b> <small>(${esc(i.category)}${i.hero?' · in banner':''})</small> <button data-e="${i.id}">Edit</button> <button data-d="${i.id}">Delete</button></p>`).join('')||'<p>No stories yet.</p>';
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this story?')){await fetch('/api/news?id='+b.dataset.d,{method:'DELETE',headers:H()});list()}});
+  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{const d=await(await fetch('/api/news?id='+b.dataset.e,{headers:H()})).json();$('#eid').value=b.dataset.e;$('#t').value=d.title;$('#c').value=d.category;$('#s').value=d.summary;$('#b').value=d.body;$('#h').checked=!!d.hero;$('#sv').textContent='Save changes';$('#ft').textContent='Edit story';$('#cx').hidden=false;scrollTo(0,0)})}
+$('#cx').onclick=reset;
+async function radar(){const q=$('#rq').value.trim();$('#rl').textContent='Searching…';try{const r=await fetch('/api/radar?q='+encodeURIComponent(q),{headers:H()}),d=await r.json();
+  $('#rl').innerHTML=(d.items||[]).map((i,n)=>{const h=Math.max(0,Math.round((Date.now()-i.date)/36e5));return `<p><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a> <small>${esc(i.source)} · ${h<48?h+'h ago':Math.round(h/24)+'d ago'}</small> <button type="button" data-c="${n}">Copy</button></p>`}).join('')||'Nothing found right now.';
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const i=d.items[b.dataset.c];navigator.clipboard.writeText(i.title+' - '+i.link);b.textContent='Copied'})}catch{$('#rl').textContent='Radar is unavailable right now.'}}
+$('#rg').onclick=radar;$('#rq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();radar()}};
+async function enter(){const r=await fetch('/api/auth',{headers:H()});if(r.ok){$('#login').hidden=true;$('#panel').hidden=false;list();radar()}else $('#lm').textContent='Wrong password or password not set.'}
 $('#go').onclick=()=>{sessionStorage.pw=$('#pw').value;enter()};if(sessionStorage.pw)enter();
-function shrink(file){return new Promise(res=>{if(!file)return res(null);const im=new Image();im.onload=()=>{const W=1280,Hh=720,c=document.createElement('canvas');c.width=W;c.height=Hh;const s=Math.max(W/im.width,Hh/im.height),w=im.width*s,h=im.height*s;c.getContext('2d').drawImage(im,(W-w)/2,(Hh-h)/2,w,h);res(c.toDataURL('image/jpeg',.82))};im.src=URL.createObjectURL(file)})}
-$('#f').onsubmit=async e=>{e.preventDefault();$('#m').textContent='Publishing…';const image=await shrink($('#i').files[0]);
-const ed=$('#eid').value,r=await fetch('/api/news'+(ed?'?id='+ed:''),{method:ed?'PUT':'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({title:$('#t').value,category:$('#c').value||'News',summary:$('#s').value,body:$('#b').value,image,hero:$('#h').checked})}),d=await r.json();
-$('#m').innerHTML=r.ok?`Saved. <a href="/story/${d.id}">View story</a>`:esc(d.error||'Failed');if(r.ok){e.target.reset();$('#eid').value='';$('#sv').textContent='Publish';$('#cx').hidden=true;list()}};
+$('#f').onsubmit=async e=>{e.preventDefault();$('#m').textContent='Publishing…';const ed=$('#eid').value,extra=await payload();
+  const r=await fetch('/api/news'+(ed?'?id='+ed:''),{method:ed?'PUT':'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({title:$('#t').value,category:$('#c').value||'News',summary:$('#s').value,body:$('#b').value,hero:$('#h').checked,...extra})}),d=await r.json();
+  $('#m').innerHTML=r.ok?`Saved. <a href="/story/${d.id}">View story</a>`:esc(d.error||'Failed');if(r.ok){reset();list()}};
 </script></body></html>

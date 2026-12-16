@@ -50,3 +50,13 @@ nav .hs{position:relative}.hs input{width:250px;background:#fff;color:#252F3A}#h
 article h2{margin-top:28px}
 
 .logo img{height:42px;width:auto;background:#fff;border-radius:8px;padding:3px 6px;box-sizing:content-box}.logo{gap:12px}.logo span{font-size:30px}.cols{grid-template-columns:2fr 1fr 1fr 1fr 1fr}@media(max-width:900px){.cols{grid-template-columns:1fr}}
+
+header{background:#fff;border-bottom:3px solid #36BDF2;box-shadow:0 2px 10px #07182714}
+header .logo{color:#071827}header .logo span{color:#071827}header .logo em{color:#36BDF2}header .logo small{color:#718096}
+header .logo img,footer .logo img{background:none;padding:0;border-radius:0;height:40px;width:auto}
+.logo small{display:block;font:600 11px Inter,sans-serif;text-transform:none;letter-spacing:.2px}
+header nav a,header summary{color:#071827}header nav a:hover,header summary:hover{color:#176FA5}
+header details>div{background:#fff;color:#071827;box-shadow:0 10px 28px #07182733;border:1px solid #e2e8f0}header details>div a{color:#071827}header .sep{color:#176FA5}
+header #menu{background:#071827;color:#fff}.hs input{border:1px solid #cbd5e0}
+#hits{background:#fff;color:#071827;box-shadow:0 10px 28px #07182733;border:1px solid #e2e8f0}#hits a{color:#071827}
+footer .logo span{color:#fff}footer .logo em{color:#36BDF2}footer .logo small{color:#a9bccd}

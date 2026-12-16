@@ -43,6 +43,7 @@ export default {
       const urls = [...pg.map(x => url.origin + '/' + x), ...idx.map(i => url.origin + '/story/' + i.id)];
       return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => '<url><loc>' + u + '</loc></url>').join('') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
     }
+    if (p === '/api/radar') return radar(request, env, url);
     if (p === '/api/news' || p === '/api/auth' || p === '/api/predict' || p.startsWith('/api/img/') || p.startsWith('/story/')) return news(request, env, url);
     const match = new URL(request.url).pathname.match(/^\/api\/([a-z]+)$/);
     if (match && request.method === 'GET') {
@@ -52,6 +53,7 @@ export default {
   }
 };
 
+const num=v=>Number.isFinite(+v)&&v!==null&&v!==''?Math.min(100,Math.max(0,+v)):null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const authed=(r,env)=>!!env.ADMIN_PASSWORD&&r.headers.get('x-admin')===env.ADMIN_PASSWORD;
 const readIndex=async env=>(await env.CACHE.get('news:index','json'))||[];
@@ -86,7 +88,7 @@ async function news(request,env,url){
     if(!b.title||!b.body||!b.summary)return json({error:'Headline, summary and story are required'},400);
     const id=Date.now().toString(36),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:Date.now(),img:!!img,hero:!!b.hero};
+    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:Date.now(),img:!!img,hero:!!b.hero,fx:num(b.fx),fy:num(b.fy)};
     await env.CACHE.put('news:'+id,JSON.stringify({...item,body:String(b.body).slice(0,30000)}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify([item,...await readIndex(env)]));
@@ -97,7 +99,7 @@ async function news(request,env,url){
     if(!old)return json({error:'not found'},404);
     const b=await request.json(),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:old.at,img:old.img||!!img,hero:!!b.hero};
+    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:old.at,img:old.img||!!img,hero:!!b.hero,fx:b.fx!=null?num(b.fx):old.fx,fy:b.fy!=null?num(b.fy):old.fy};
     await env.CACHE.put('news:'+id,JSON.stringify({...meta,body:b.body!=null?String(b.body).slice(0,30000):old.body}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify((await readIndex(env)).map(i=>i.id===id?meta:i)));
@@ -131,4 +133,23 @@ async function predict(request,env){
   const list=((up&&up.data)||[]).filter(m=>!m.matchStarted&&m.teams&&m.teams.length===2&&!/tbc/i.test(m.teams.join())&&isIntl(m)).sort((a,b)=>t(a)-t(b)).slice(0,10);
   const items=await Promise.all(list.map(async m=>({id:m.id,name:m.name,teams:m.teams,teamInfo:m.teamInfo,dateTimeGMT:m.dateTimeGMT,venue:m.venue,counts:(await env.CACHE.get('pred:'+m.id,'json'))||[0,0]})));
   return json({items});
+}
+
+const dec=s=>s.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/<[^>]+>/g,'').trim();
+export function parseFeed(xml,source){
+  return [...xml.matchAll(/<item[\s\S]*?<\/item>/g)].map(m=>{
+    const g=t=>{const r=m[0].match(new RegExp('<'+t+'[^>]*>([\\s\\S]*?)</'+t+'>'));return r?dec(r[1]):''};
+    return {title:g('title'),link:g('link'),date:Date.parse(g('pubDate'))||0,source:g('source')||source};
+  }).filter(i=>i.title&&/^https?:\/\//.test(i.link));
+}
+async function radar(request,env,url){
+  if(!authed(request,env))return json({error:'no'},401);
+  const q=(url.searchParams.get('q')||'').trim().slice(0,60),key='radar:'+q.toLowerCase(),c=await env.CACHE.get(key,'json');
+  if(c&&Date.now()-c.at<600000)return json(c);
+  const feeds=[['Google News','https://news.google.com/rss/search?q='+encodeURIComponent((q?q+' ':'')+'cricket when:2d')+'&hl=en-US&gl=US&ceid=US:en',false],['BBC Sport','https://feeds.bbci.co.uk/sport/cricket/rss.xml',true],['ESPNcricinfo','https://www.espncricinfo.com/rss/content/story/feeds/0.xml',true]];
+  const res=await Promise.allSettled(feeds.map(async([s,u,f])=>{const r=await fetch(u,{headers:{'user-agent':'CrickAngle/1.0'},signal:AbortSignal.timeout(6000)});if(!r.ok)throw 0;const items=parseFeed(await r.text(),s);return f&&q?items.filter(i=>i.title.toLowerCase().includes(q.toLowerCase())):items}));
+  const items=res.flatMap(r=>r.status==='fulfilled'?r.value:[]).sort((a,b)=>b.date-a.date).slice(0,40);
+  const out={at:Date.now(),items};
+  if(items.length)await env.CACHE.put(key,JSON.stringify(out));
+  return json(out);
 }
