@@ -73,3 +73,5 @@ header .logo{color:#071827}header .logo span{font-size:34px;color:#071827}header
 .mosaic>a{color:#fff;padding:90px 18px 14px;border-radius:8px;text-decoration:none;display:block}.mosaic>a:hover{outline:2px solid #36BDF2}.mosaic h3,.mosaic p{margin:0}
 .disc{margin-top:28px;padding:14px 16px;background:#eef3f7;border-left:4px solid #36BDF2;border-radius:4px;font-size:13px;color:#4a5568}article>small{display:block;color:#718096}
 .list .card{gap:12px;padding:10px}.list .card h3{font-size:20px;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.list .card .ph{margin:0;border-radius:6px}
+
+#cf{display:grid;gap:12px;max-width:560px;margin:8px 0 20px}#cf label{display:grid;gap:4px;font-weight:600}#cf input,#cf select,#cf textarea{padding:10px;border:1px solid #718096;border-radius:4px;font:inherit;width:100%;box-sizing:border-box}

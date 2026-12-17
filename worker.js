@@ -43,6 +43,8 @@ export default {
       const urls = [...pg.map(x => url.origin + '/' + x), ...idx.map(i => url.origin + '/story/' + i.id)];
       return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => '<url><loc>' + u + '</loc></url>').join('') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
     }
+    if (p === '/api/contact' && request.method === 'POST') return contact(request, env);
+    if (p === '/api/messages') return messages(request, env, url);
     if (p === '/api/write' && request.method === 'POST') return write(request, env);
     if (p === '/api/radar') return radar(request, env, url);
     if (p === '/api/news' || p === '/api/auth' || p === '/api/predict' || p.startsWith('/api/img/') || p.startsWith('/story/')) return news(request, env, url);
@@ -174,4 +176,30 @@ async function write(request,env){
     const out=parseWrite((d.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n'));if(!out)throw 0;
     return json(out);
   }catch{return json({error:'The writer could not finish. Please try again in a minute.'},502)}
+}
+
+async function contact(request,env){
+  const b=await request.json().catch(()=>null);if(!b)return json({error:'bad request'},400);
+  if(b.website)return json({ok:true});
+  const name=String(b.name||'').trim().slice(0,80),email=String(b.email||'').trim().slice(0,120),subject=String(b.subject||'General question').replace(/[\r\n]/g,' ').slice(0,60),message=String(b.message||'').trim().slice(0,3000);
+  if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||message.length<10)return json({error:'Please enter your name, a valid email address and a message of at least 10 characters.'},400);
+  const ip=request.headers.get('cf-connecting-ip')||'',h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('c'+ip)))].slice(0,8).map(x=>x.toString(16)).join(''),k='rl:'+h,n=Number(await env.CACHE.get(k))||0;
+  if(n>=5)return json({error:'Too many messages from your connection. Please try again later.'},429);
+  await env.CACHE.put(k,String(n+1),{expirationTtl:3600});
+  const m={id:Date.now().toString(36),at:Date.now(),name,email,subject,message};
+  const list=(await env.CACHE.get('msg:list','json'))||[];list.unshift(m);await env.CACHE.put('msg:list',JSON.stringify(list.slice(0,100)));
+  try{
+    if(env.MAILER&&env.NOTIFY_TO){
+      const {EmailMessage}=await import('cloudflare:email');
+      const raw=`From: CrickAngle Website <contact@crickangle.com>\r\nTo: ${env.NOTIFY_TO}\r\nReply-To: ${email}\r\nSubject: [CrickAngle] ${subject} from ${name.replace(/[\r\n]/g,' ')}\r\nMessage-ID: <${m.id}@crickangle.com>\r\nDate: ${new Date().toUTCString()}\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nName: ${name}\r\nEmail: ${email}\r\nTopic: ${subject}\r\n\r\n${message}\r\n`;
+      await env.MAILER.send(new EmailMessage('contact@crickangle.com',env.NOTIFY_TO,raw));
+    }
+  }catch{}
+  return json({ok:true});
+}
+async function messages(request,env,url){
+  if(!authed(request,env))return json({error:'no'},401);
+  const list=(await env.CACHE.get('msg:list','json'))||[];
+  if(request.method==='DELETE'){const id=url.searchParams.get('id');await env.CACHE.put('msg:list',JSON.stringify(list.filter(m=>m.id!==id)));return json({ok:true})}
+  return json({items:list});
 }

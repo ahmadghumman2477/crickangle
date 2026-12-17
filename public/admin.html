@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Studio | CrickAngle</title><link rel="icon" href="/favicon-192.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Inter:wght@600&display=swap"><link rel="stylesheet" href="/style.css"><style>.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.row input{flex:1 1 200px}.sz button.on{background:#36BDF2}.cap{width:100%;max-width:720px}#f{display:grid;gap:10px;max-width:760px}h2{margin-top:30px}</style></head><body><main class="w"><h1>CrickAngle Studio</h1>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Studio | CrickAngle</title><link rel="icon" href="/favicon-192.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Inter:wght@600&display=swap"><link rel="stylesheet" href="/style.css"><style>#f input,#f textarea{width:100%;box-sizing:border-box}.row input{width:auto}#perr{color:#b03a0b}.inbox p{border-bottom:1px solid #dde6ec;padding-bottom:8px;white-space:pre-wrap}.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.row input{flex:1 1 200px}.sz button.on{background:#36BDF2}.cap{width:100%;max-width:720px}#f{display:grid;gap:10px;max-width:760px}h2{margin-top:30px}</style></head><body><main class="w"><h1>CrickAngle Studio</h1>
 <div id="login"><p><input id="pw" type="password" placeholder="Admin password"> <button id="go">Log in</button></p><p id="lm"></p></div>
 <div id="panel" hidden>
 <h2>1. Newsroom</h2><p><small>Latest cricket headlines from public news feeds. Use them as ideas; the writer produces original text.</small></p>
@@ -23,13 +23,15 @@
 <p><b>Where will you post it?</b></p><div class="row sz" id="sz"></div>
 <div class="row"><input id="tg" placeholder="Tag (BREAKING)"><input id="fr" placeholder="Footer right" value="crickangle.com →"><input id="fl" placeholder="Footer left" value="Read the full story"></div>
 <div class="row"><input id="wh" placeholder="Headline line 1 (white)"><input id="cy" placeholder="Headline line 2 (sky blue)"></div><input id="sb" placeholder="Subline">
-<p><canvas id="pv" style="max-width:100%;border-radius:8px"></canvas></p>
+<p id="perr"></p><p><canvas id="pv" width="640" height="400" style="max-width:100%;border-radius:8px;background:#071827"></canvas></p>
 <p><button type="button" id="dp">Download PNG</button> <button type="button" id="dj">Download JPG</button></p></div>
 <h2>5. Post text</h2>
 <p>Instagram<br><textarea id="ci" class="cap" rows="5"></textarea><br><button type="button" data-cp="ci">Copy</button></p>
 <p>X <small id="xn"></small><br><textarea id="cx2" class="cap" rows="3"></textarea><br><button type="button" data-cp="cx2">Copy</button></p>
 <p>Facebook<br><textarea id="cf" class="cap" rows="4"></textarea><br><button type="button" data-cp="cf">Copy</button></p>
-<button id="sv">Publish to the website</button> <button type="button" id="cx" hidden>Cancel edit</button><p id="m" role="status"></p></form>
+<p id="lkw" hidden><b>Story link:</b> <input id="lk" readonly style="max-width:520px"> <button type="button" data-cp="lk">Copy</button></p>
+<button id="sv">Publish to the website</button> <button type="button" id="nw" hidden>Start a new story</button> <button type="button" id="cx" hidden>Cancel edit</button><p id="m" role="status"></p></form>
+<h2>Messages from the contact form</h2><div id="inbox" class="inbox">Loading…</div>
 <h2>Published stories</h2><div id="list"></div></div></main>
 <script>
 const $=s=>document.querySelector(s),H=()=>({'x-admin':sessionStorage.pw||''}),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -40,7 +42,7 @@ const box=k=>{const [W,H]=SZ[k];return [W,k==='web'||W>H?H:Math.round(H*(k==='st
 function cover(c,im,x,y,w,h){const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.drawImage(im,x-(dw-w)*px,y-(dh-h)*py,dw,dh);c.restore()}
 function wrap(g,text,max){const out=[];let l='';for(const w of String(text).split(/\s+/).filter(Boolean)){const t=l?l+' '+w:w;if(g.measureText(t).width>max&&l){out.push(l);l=w}else l=t}if(l)out.push(l);return out}
 async function art(k,scale){
-  await document.fonts.load('italic 800 60px "Barlow Condensed"');await document.fonts.load('600 30px Inter');
+  await Promise.race([Promise.all([document.fonts.load('italic 800 60px "Barlow Condensed"'),document.fonts.load('600 30px Inter')]),new Promise(r=>setTimeout(r,2500))]);
   const [W,H]=SZ[k],w=Math.round(W*scale),h=Math.round(H*scale),land=W>H,[,bh0]=box(k),bh=Math.round(bh0*scale),u=(land?W/1400:W/1080)*scale,m=56*u;
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=NAVY;g.fillRect(0,0,w,h);if(img)cover(g,img,0,0,w,bh);
   if(k==='web')return c;
@@ -56,7 +58,8 @@ async function art(k,scale){
   const tag=($('#tg').value||'NEWS').toUpperCase();g.font=`italic 800 ${26*u}px "Barlow Condensed"`;const tw2=g.measureText(tag).width+28*u;y-=4*u;g.fillStyle=SKY;g.fillRect(m,y-34*u,tw2,42*u);g.fillStyle=NAVY;g.fillText(tag,m+14*u,y-4*u);
   return c;
 }
-async function redraw(){
+async function redraw(){try{await redraw0();$('#perr').textContent=''}catch(e){$('#perr').textContent='Preview problem: '+(e&&e.message||e)}}
+async function redraw0(){
   if(!img)return $('#ed').hidden=true;$('#ed').hidden=false;
   const th=$('#th'),k=Math.min(1,300/img.width);th.width=img.width*k;th.height=img.height*k;const g=th.getContext('2d');g.drawImage(img,0,0,th.width,th.height);
   const [bw,bh]=box(kind),s=Math.max(bw/img.width,bh/img.height),rx=bw/(img.width*s),ry=bh/(img.height*s);g.strokeStyle=SKY;g.lineWidth=3;g.strokeRect((1-rx)*px*th.width,(1-ry)*py*th.height,rx*th.width,ry*th.height);
@@ -70,7 +73,7 @@ $('#i').onchange=async e=>{const f=e.target.files[0];img=null;$('#warn').textCon
 const dl=async t=>{const c=await art(kind,1),b=await new Promise(r=>c.toBlob(r,t==='png'?'image/png':'image/jpeg',.93)),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='crickangle-'+kind+'.'+(t==='png'?'png':'jpg');a.click()};
 $('#dp').onclick=()=>dl('png');$('#dj').onclick=()=>dl('jpg');
 document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText($('#'+b.dataset.cp).value);b.textContent='Copied'});
-$('#cx2').oninput=()=>$('#xn').textContent='('+$('#cx2').value.length+'/280)';
+$('#cx2').oninput=()=>{const t=$('#cx2').value.replace(/https?:\/\/\S+/g,'x'.repeat(23));$('#xn').textContent='('+t.length+'/280, links count as 23)'};
 function fill(d){const p=d.poster||{},c=d.captions||{};$('#t').value=d.headline||'';$('#c').value=d.category||'News';$('#s').value=d.summary||'';$('#b').value=d.body||'';$('#tg').value=p.tag||'NEWS';$('#wh').value=p.white||'';$('#cy').value=p.cyan||'';$('#sb').value=p.subline||'';$('#ci').value=c.instagram||'';$('#cx2').value=c.x||'';$('#cf').value=c.facebook||'';$('#cx2').oninput();redraw()}
 const REQ=()=>`You are the news editor of CrickAngle, an independent cricket website (line: "Cricket, through your angle"). Write original, professional, neutral English in your own words. Never copy sentences from sources. Use web search to check the facts and latest coverage. Never invent quotes, scores or statistics; if something is unconfirmed, say so.
 Headline or topic: ${$('#sh').value}
@@ -87,14 +90,17 @@ function reset(){$('#f').reset();$('#eid').value='';$('#sv').textContent='Publis
 async function list(){const r=await(await fetch('/api/news')).json();$('#list').innerHTML=r.items.map(i=>`<p><b>${esc(i.title)}</b> <small>(${esc(i.category)}${i.hero?' · in banner':''})</small> <button data-e="${i.id}">Edit</button> <button data-d="${i.id}">Delete</button></p>`).join('')||'<p>No stories yet.</p>';
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this story?')){await fetch('/api/news?id='+b.dataset.d,{method:'DELETE',headers:H()});list()}});
   document.querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{const d=await(await fetch('/api/news?id='+b.dataset.e,{headers:H()})).json();$('#eid').value=b.dataset.e;$('#t').value=d.title;$('#c').value=d.category;$('#s').value=d.summary;$('#b').value=d.body;$('#h').checked=!!d.hero;$('#cr').value=d.credit||'';$('#sv').textContent='Save changes';$('#ft').textContent='Edit story';$('#cx').hidden=false;$('#f').scrollIntoView()})}
-$('#cx').onclick=reset;
+$('#cx').onclick=reset;$('#nw').onclick=()=>{reset();$('#lkw').hidden=true;$('#nw').hidden=true};
+function addLink(L){const strip=t=>t.replace(/\n*(Read the full story|Full story)[^\n]*$/i,'').trimEnd();
+  $('#ci').value=strip($('#ci').value)+'\n\nRead the full story (link in bio): '+L;$('#cx2').value=strip($('#cx2').value)+'\n\nRead the full story: '+L;$('#cf').value=strip($('#cf').value)+'\n\nRead the full story: '+L;$('#cx2').oninput()}
 async function radar(){const q=$('#rq').value.trim();$('#rl').textContent='Searching…';try{const r=await fetch('/api/radar?q='+encodeURIComponent(q),{headers:H()}),d=await r.json();
   $('#rl').innerHTML=(d.items||[]).map((i,n)=>{const h=Math.max(0,Math.round((Date.now()-i.date)/36e5));return `<p><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a> <small>${esc(i.source)} · ${h<48?h+'h ago':Math.round(h/24)+'d ago'}</small> <button type="button" data-p="${n}">Prepare post</button></p>`}).join('')||'Nothing found right now.';
   document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=d.items[b.dataset.p];$('#sh').value=i.title;$('#sl').value=i.link;$('#sh').scrollIntoView();$('#sh').focus()})}catch{$('#rl').textContent='The newsroom is unavailable right now.'}}
 $('#rg').onclick=radar;$('#rq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();radar()}};
-async function enter(){const r=await fetch('/api/auth',{headers:H()});if(r.ok){$('#login').hidden=true;$('#panel').hidden=false;list();radar()}else $('#lm').textContent='Wrong password or password not set.'}
+async function inbox(){try{const r=await(await fetch('/api/messages',{headers:H()})).json();$('#inbox').innerHTML=(r.items||[]).map(m=>`<p><b>${esc(m.subject)}</b> from ${esc(m.name)} (<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>) <small>${new Date(m.at).toLocaleString()}</small>\n${esc(m.message)}\n<button type="button" data-m="${m.id}">Delete</button></p>`).join('')||'No messages yet.';document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{await fetch('/api/messages?id='+b.dataset.m,{method:'DELETE',headers:H()});inbox()})}catch{$('#inbox').textContent='Could not load messages.'}}
+async function enter(){const r=await fetch('/api/auth',{headers:H()});if(r.ok){$('#login').hidden=true;$('#panel').hidden=false;list();radar();inbox()}else $('#lm').textContent='Wrong password or password not set.'}
 $('#go').onclick=()=>{sessionStorage.pw=$('#pw').value;enter()};if(sessionStorage.pw)enter();
 $('#f').onsubmit=async e=>{e.preventDefault();$('#m').textContent='Publishing…';const ed=$('#eid').value,extra=await payload();
   const r=await fetch('/api/news'+(ed?'?id='+ed:''),{method:ed?'PUT':'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({title:$('#t').value,category:$('#c').value||'News',summary:$('#s').value,body:$('#b').value,hero:$('#h').checked,credit:$('#cr').value,...extra})}),d=await r.json();
-  $('#m').innerHTML=r.ok?`Saved. <a href="/story/${d.id}">View story</a>`:esc(d.error||'Failed');if(r.ok){reset();list()}};
+  $('#m').innerHTML=r.ok?`Saved. <a href="/story/${d.id}">View story</a>. The link is now in your post text below.`:esc(d.error||'Failed');if(r.ok){const L=location.origin+'/story/'+d.id;$('#eid').value=d.id;$('#sv').textContent='Save changes';$('#nw').hidden=false;$('#lk').value=L;$('#lkw').hidden=false;addLink(L);list()}};
 </script></body></html>
