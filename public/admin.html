@@ -6,6 +6,11 @@
 <h2>2. Prepare the story</h2>
 <div class="row"><input id="sh" placeholder="Headline or topic from the news"><input id="sl" placeholder="Source link (optional)"><input id="sn" placeholder="Player or team to focus on (optional)"></div>
 <p><button type="button" id="wr">Write the story and post copy</button> <span id="ws"></span></p>
+<details style="margin:12px 0"><summary><b>No paid key? Use ChatGPT for free</b></summary>
+<p><button type="button" id="cpp">1. Copy the request for ChatGPT</button> <small id="cps"></small></p>
+<p>2. Paste it into ChatGPT (with web search on), then paste its answer here:</p>
+<textarea id="pa" class="cap" rows="5" placeholder="Paste ChatGPT's answer here"></textarea>
+<p><button type="button" id="pf">3. Fill the form</button> <span id="ps"></span></p></details>
 <form id="f"><h2 id="ft">3. Story for the website</h2>
 <input id="t" placeholder="Headline" required maxlength="160"><input id="c" placeholder="Category" maxlength="30">
 <textarea id="s" placeholder="Short summary (shown on cards)" rows="2" maxlength="300" required></textarea>
@@ -66,10 +71,17 @@ const dl=async t=>{const c=await art(kind,1),b=await new Promise(r=>c.toBlob(r,t
 $('#dp').onclick=()=>dl('png');$('#dj').onclick=()=>dl('jpg');
 document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText($('#'+b.dataset.cp).value);b.textContent='Copied'});
 $('#cx2').oninput=()=>$('#xn').textContent='('+$('#cx2').value.length+'/280)';
+function fill(d){const p=d.poster||{},c=d.captions||{};$('#t').value=d.headline||'';$('#c').value=d.category||'News';$('#s').value=d.summary||'';$('#b').value=d.body||'';$('#tg').value=p.tag||'NEWS';$('#wh').value=p.white||'';$('#cy').value=p.cyan||'';$('#sb').value=p.subline||'';$('#ci').value=c.instagram||'';$('#cx2').value=c.x||'';$('#cf').value=c.facebook||'';$('#cx2').oninput();redraw()}
+const REQ=()=>`You are the news editor of CrickAngle, an independent cricket website (line: "Cricket, through your angle"). Write original, professional, neutral English in your own words. Never copy sentences from sources. Use web search to check the facts and latest coverage. Never invent quotes, scores or statistics; if something is unconfirmed, say so.
+Headline or topic: ${$('#sh').value}
+Source link (reference only): ${$('#sl').value}
+Player or team to focus on: ${$('#sn').value}
+Reply with ONLY a JSON object with these keys: headline (max 90 characters), category, summary (max 160 characters), body (full story, 5 to 7 paragraphs, 350 to 500 words, separated by blank lines, naming the key player in full), poster (object: tag such as BREAKING or NEWS, white = first picture headline line max 28 characters, cyan = second line max 28 characters, subline = one short sentence), captions (object: instagram = caption with line breaks and 6 to 8 hashtags, x = post under 250 characters, facebook = short post).`;
+$('#cpp').onclick=()=>{if(!$('#sh').value.trim()){$('#cps').textContent='Add a headline or topic first.';return}navigator.clipboard.writeText(REQ());$('#cps').textContent='Copied. Now paste it into ChatGPT.'};
+$('#pf').onclick=()=>{try{const m=$('#pa').value.match(/\{[\s\S]*\}/),d=JSON.parse(m[0]);if(!d.headline||!d.body)throw 0;fill(d);$('#ps').textContent='Filled. Read it and check the facts before publishing.'}catch{$('#ps').textContent='Could not read that. Ask ChatGPT to reply with only the JSON.'}};
 $('#wr').onclick=async()=>{const h=$('#sh').value.trim();if(!h){$('#ws').textContent='Add a headline or topic first.';return}$('#ws').textContent='Writing… this can take up to a minute.';$('#wr').disabled=true;
   try{const r=await fetch('/api/write',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({headline:h,link:$('#sl').value,notes:$('#sn').value})}),d=await r.json();if(!r.ok)throw d.error||'Failed';
-    $('#t').value=d.headline;$('#c').value=d.category;$('#s').value=d.summary;$('#b').value=d.body;$('#tg').value=d.poster.tag;$('#wh').value=d.poster.white;$('#cy').value=d.poster.cyan;$('#sb').value=d.poster.subline;$('#ci').value=d.captions.instagram;$('#cx2').value=d.captions.x;$('#cf').value=d.captions.facebook;$('#cx2').oninput();
-    $('#ws').textContent='Done. Read it, check the facts, then add the photo below.';redraw();$('#f').scrollIntoView()}catch(e){$('#ws').textContent=String(e)}$('#wr').disabled=false};
+    fill(d);$('#ws').textContent='Done. Read it, check the facts, then add the photo below.';$('#f').scrollIntoView()}catch(e){$('#ws').textContent=String(e)}$('#wr').disabled=false};
 async function payload(){if(!img)return{};const k=Math.min(1,1600/img.width),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return{image:c.toDataURL('image/jpeg',.86),fx:Math.round(px*100),fy:Math.round(py*100)}}
 function reset(){$('#f').reset();$('#eid').value='';$('#sv').textContent='Publish to the website';$('#ft').textContent='3. Story for the website';$('#cx').hidden=true;img=null;$('#warn').textContent='';redraw()}
 async function list(){const r=await(await fetch('/api/news')).json();$('#list').innerHTML=r.items.map(i=>`<p><b>${esc(i.title)}</b> <small>(${esc(i.category)}${i.hero?' · in banner':''})</small> <button data-e="${i.id}">Edit</button> <button data-d="${i.id}">Delete</button></p>`).join('')||'<p>No stories yet.</p>';
