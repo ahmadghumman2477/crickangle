@@ -43,6 +43,7 @@ export default {
       const urls = [...pg.map(x => url.origin + '/' + x), ...idx.map(i => url.origin + '/story/' + i.id)];
       return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => '<url><loc>' + u + '</loc></url>').join('') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
     }
+    if (p === '/api/write' && request.method === 'POST') return write(request, env);
     if (p === '/api/radar') return radar(request, env, url);
     if (p === '/api/news' || p === '/api/auth' || p === '/api/predict' || p.startsWith('/api/img/') || p.startsWith('/story/')) return news(request, env, url);
     const match = new URL(request.url).pathname.match(/^\/api\/([a-z]+)$/);
@@ -152,4 +153,25 @@ async function radar(request,env,url){
   const out={at:Date.now(),items};
   if(items.length)await env.CACHE.put(key,JSON.stringify(out));
   return json(out);
+}
+
+const SYS="You are the news editor of CrickAngle, an independent cricket website with the line 'Cricket, through your angle'. Write original, professional, neutral English in your own words. Never copy sentences from sources. Use web search to check the facts and the latest coverage. Never invent quotes, scores or statistics; if something is unconfirmed, say so. Name the main player or team in the headline and early in the story. Reply with ONLY a JSON object, no other text.";
+export function parseWrite(txt){
+  const m=String(txt).match(/\{[\s\S]*\}/);let j;try{j=JSON.parse(m&&m[0])}catch{return null}
+  if(!j||!j.headline||!j.body)return null;
+  const s=(v,n)=>String(v??'').slice(0,n),p=j.poster||{},c=j.captions||{};
+  return {headline:s(j.headline,160),category:s(j.category||'News',30),summary:s(j.summary,300),body:s(j.body,20000),poster:{tag:s(p.tag||'NEWS',24),white:s(p.white,60),cyan:s(p.cyan,60),subline:s(p.subline,120)},captions:{instagram:s(c.instagram,2200),x:s(c.x,300),facebook:s(c.facebook,1500)}};
+}
+async function write(request,env){
+  if(!authed(request,env))return json({error:'no'},401);
+  if(!env.ANTHROPIC_API_KEY)return json({error:'The AI writer is not switched on yet. Add ANTHROPIC_API_KEY in Cloudflare (see the setup steps).'},503);
+  const b=await request.json().catch(()=>({})),h=String(b.headline||'').slice(0,300);
+  if(!h)return json({error:'Add a headline or topic first.'},400);
+  const prompt=`Prepare a CrickAngle story from this news item.\nHeadline or topic: ${h}\nSource link (for reference, do not copy): ${String(b.link||'').slice(0,300)}\nPlayer or team to focus on: ${String(b.notes||'').slice(0,100)}\n\nReturn JSON with these keys: headline (professional, max 90 characters), category (News, Analysis, Pakistan, India, Leagues or similar), summary (max 160 characters), body (the full story: 5 to 7 paragraphs, 350 to 500 words, separated by blank lines, naming the key player in full), poster (object: tag like BREAKING or NEWS, white = first line of the picture headline in max 28 characters, cyan = second line in max 28 characters, subline = one short sentence), captions (object: instagram = caption with line breaks and 6 to 8 hashtags, x = post under 250 characters, facebook = short post).`;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:3500,system:SYS,tools:[{type:'web_search_20250305',name:'web_search',max_uses:4}],messages:[{role:'user',content:prompt}]}),signal:AbortSignal.timeout(100000)});
+    const d=await r.json();if(!r.ok)throw 0;
+    const out=parseWrite((d.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n'));if(!out)throw 0;
+    return json(out);
+  }catch{return json({error:'The writer could not finish. Please try again in a minute.'},502)}
 }
