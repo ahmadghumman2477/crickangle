@@ -69,7 +69,7 @@ async function news(request,env,url){
   if(p.startsWith('/story/')){
     const a=await env.CACHE.get('news:'+p.slice(7),'json');
     const shell=await (await env.ASSETS.fetch(new URL('/about',url))).text();
-    const body=a?`<article><small>${esc(a.category)} · ${new Date(a.at).toLocaleDateString('en-GB',{dateStyle:'long'})}</small><h1>${esc(a.title)}</h1>${a.img?`<img src="/api/img/${a.id}" alt="${esc(a.title)}" style="max-width:100%;border-radius:8px">`:''}${a.body.split(/\n\s*\n/).map(x=>`<p>${esc(x)}</p>`).join('')}</article>`:'<article><h1>Story not found</h1><p><a href="/news">Back to news</a></p></article>';
+    const body=a?`<article><small>${esc(a.category)} · ${new Date(a.at).toLocaleDateString('en-GB',{dateStyle:'long'})}</small><h1>${esc(a.title)}</h1>${a.img?`<img src="/api/img/${a.id}" alt="${esc(a.title)}" style="max-width:100%;border-radius:8px">${a.credit?`<small>Photo: ${esc(a.credit)}</small>`:''}`:''}${a.body.split(/\n\s*\n/).map(x=>`<p>${esc(x)}</p>`).join('')}<aside class="disc"><b>Disclaimer:</b> Pictures are used for illustration and editorial purposes only, and all rights belong to their respective owners. Information is gathered from publicly available sources, including the internet, and may change after publication. Found a mistake or want an image removed? Email <a href="mailto:contact@crickangle.com">contact@crickangle.com</a>. See our <a href="/disclaimer">Disclaimer</a> and <a href="/editorial-policy">Editorial Policy</a>.</aside></article>`:'<article><h1>Story not found</h1><p><a href="/news">Back to news</a></p></article>';
     const page=shell.replace(/<main class="w">[\s\S]*<\/main>/,()=>`<main class="w">${body}</main>`).replace(/<title>.*?<\/title>/,()=>`<title>${esc(a?a.title:'Not found')} | CrickAngle</title>`).replace(/<meta name="description" content="[^"]*">/,()=>`<meta name="description" content="${esc(a?a.summary:'')}">`).replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${esc(a?a.title:'Not found')}">`).replace(/<meta property="og:description" content="[^"]*">/,()=>`<meta property="og:description" content="${esc(a?a.summary:'')}">`).replace('https://crickangle.com/og.png',()=>a&&a.img?url.origin+'/api/img/'+a.id:'https://crickangle.com/og.png');
     const share=page.replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${esc(a?a.title:'Not found')}">`).replace(/<meta property="og:description" content="[^"]*">/,()=>`<meta property="og:description" content="${esc(a?a.summary:'')}">`).replace('https://crickangle.com/og.png',()=>a&&a.img?url.origin+'/api/img/'+a.id:'https://crickangle.com/og.png');
     return new Response(share,{status:a?200:404,headers:{'content-type':'text/html;charset=utf-8'}});
@@ -89,7 +89,7 @@ async function news(request,env,url){
     if(!b.title||!b.body||!b.summary)return json({error:'Headline, summary and story are required'},400);
     const id=Date.now().toString(36),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:Date.now(),img:!!img,hero:!!b.hero,fx:num(b.fx),fy:num(b.fy)};
+    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:Date.now(),img:!!img,hero:!!b.hero,fx:num(b.fx),fy:num(b.fy),credit:String(b.credit||'').slice(0,80)};
     await env.CACHE.put('news:'+id,JSON.stringify({...item,body:String(b.body).slice(0,30000)}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify([item,...await readIndex(env)]));
@@ -100,7 +100,7 @@ async function news(request,env,url){
     if(!old)return json({error:'not found'},404);
     const b=await request.json(),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:old.at,img:old.img||!!img,hero:!!b.hero,fx:b.fx!=null?num(b.fx):old.fx,fy:b.fy!=null?num(b.fy):old.fy};
+    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:old.at,img:old.img||!!img,hero:!!b.hero,fx:b.fx!=null?num(b.fx):old.fx,fy:b.fy!=null?num(b.fy):old.fy,credit:b.credit!=null?String(b.credit).slice(0,80):old.credit};
     await env.CACHE.put('news:'+id,JSON.stringify({...meta,body:b.body!=null?String(b.body).slice(0,30000):old.body}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify((await readIndex(env)).map(i=>i.id===id?meta:i)));

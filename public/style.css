@@ -60,3 +60,16 @@ header details>div{background:#fff;color:#071827;box-shadow:0 10px 28px #0718273
 header #menu{background:#071827;color:#fff}.hs input{border:1px solid #cbd5e0}
 #hits{background:#fff;color:#071827;box-shadow:0 10px 28px #07182733;border:1px solid #e2e8f0}#hits a{color:#071827}
 footer .logo span{color:#fff}footer .logo em{color:#36BDF2}footer .logo small{color:#a9bccd}
+
+header .logo{color:#071827}header .logo span{font-size:34px;color:#071827}header .logo b{color:#36BDF2}footer .logo span{font-size:34px;color:#fff}footer .logo b{color:#36BDF2}.logo b{font-weight:700;margin:0 2px}
+.hero{position:relative;overflow:hidden}.hero>.w{position:relative;z-index:1}
+.hero .hp{position:absolute;top:0;bottom:0;right:0;width:60%;background-size:cover;background-repeat:no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%);transform-origin:65% 35%}
+.hero .hp.z{animation:kb 4.6s ease-out forwards}@keyframes kb{from{transform:scale(1)}to{transform:scale(1.1)}}
+#bars{display:flex;gap:8px;margin-top:22px}#bars button{flex:0 0 70px;height:5px;padding:0;border:0;background:#ffffff40;position:relative;overflow:hidden;cursor:pointer}#bars i{position:absolute;left:0;top:0;bottom:0;width:0;background:#36BDF2}#bars .done i{width:100%}#bars .on i{animation:fill 4s linear forwards}@keyframes fill{to{width:100%}}
+.hero.paused #bars .on i,.hero.paused .hp{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.hero .hp.z,#bars .on i{animation:none}#bars .on i{width:100%}}
+@media(max-width:900px){.hero .hp{width:100%;opacity:.55}}
+.list .card{grid-template-columns:110px 1fr;align-items:center}.list .card .ph{width:110px;height:110px;aspect-ratio:auto}
+.mosaic>a{color:#fff;padding:90px 18px 14px;border-radius:8px;text-decoration:none;display:block}.mosaic>a:hover{outline:2px solid #36BDF2}.mosaic h3,.mosaic p{margin:0}
+.disc{margin-top:28px;padding:14px 16px;background:#eef3f7;border-left:4px solid #36BDF2;border-radius:4px;font-size:13px;color:#4a5568}article>small{display:block;color:#718096}
+.list .card{gap:12px;padding:10px}.list .card h3{font-size:20px;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.list .card .ph{margin:0;border-radius:6px}

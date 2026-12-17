@@ -17,7 +17,7 @@
 <textarea id="b" placeholder="Full story. Leave a blank line between paragraphs." rows="14" required></textarea>
 <label><input id="h" type="checkbox"> Show in the top banner (slideshow)</label><input id="eid" type="hidden">
 <h2>4. Photo and posters</h2>
-<label>Player photo: <input id="i" type="file" accept="image/*"></label><p id="warn"></p>
+<input id="cr" placeholder="Photo credit (only if required, e.g. Getty Images)" maxlength="80"><label>Player photo: <input id="i" type="file" accept="image/*"></label><p id="warn"></p>
 <div id="ed" hidden>
 <p><small>Click the face on this photo so it always stays in view.</small></p><canvas id="th" style="max-width:300px;width:100%;cursor:crosshair;border-radius:6px"></canvas>
 <p><b>Where will you post it?</b></p><div class="row sz" id="sz"></div>
@@ -86,7 +86,7 @@ async function payload(){if(!img)return{};const k=Math.min(1,1600/img.width),c=d
 function reset(){$('#f').reset();$('#eid').value='';$('#sv').textContent='Publish to the website';$('#ft').textContent='3. Story for the website';$('#cx').hidden=true;img=null;$('#warn').textContent='';redraw()}
 async function list(){const r=await(await fetch('/api/news')).json();$('#list').innerHTML=r.items.map(i=>`<p><b>${esc(i.title)}</b> <small>(${esc(i.category)}${i.hero?' · in banner':''})</small> <button data-e="${i.id}">Edit</button> <button data-d="${i.id}">Delete</button></p>`).join('')||'<p>No stories yet.</p>';
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this story?')){await fetch('/api/news?id='+b.dataset.d,{method:'DELETE',headers:H()});list()}});
-  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{const d=await(await fetch('/api/news?id='+b.dataset.e,{headers:H()})).json();$('#eid').value=b.dataset.e;$('#t').value=d.title;$('#c').value=d.category;$('#s').value=d.summary;$('#b').value=d.body;$('#h').checked=!!d.hero;$('#sv').textContent='Save changes';$('#ft').textContent='Edit story';$('#cx').hidden=false;$('#f').scrollIntoView()})}
+  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{const d=await(await fetch('/api/news?id='+b.dataset.e,{headers:H()})).json();$('#eid').value=b.dataset.e;$('#t').value=d.title;$('#c').value=d.category;$('#s').value=d.summary;$('#b').value=d.body;$('#h').checked=!!d.hero;$('#cr').value=d.credit||'';$('#sv').textContent='Save changes';$('#ft').textContent='Edit story';$('#cx').hidden=false;$('#f').scrollIntoView()})}
 $('#cx').onclick=reset;
 async function radar(){const q=$('#rq').value.trim();$('#rl').textContent='Searching…';try{const r=await fetch('/api/radar?q='+encodeURIComponent(q),{headers:H()}),d=await r.json();
   $('#rl').innerHTML=(d.items||[]).map((i,n)=>{const h=Math.max(0,Math.round((Date.now()-i.date)/36e5));return `<p><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a> <small>${esc(i.source)} · ${h<48?h+'h ago':Math.round(h/24)+'d ago'}</small> <button type="button" data-p="${n}">Prepare post</button></p>`}).join('')||'Nothing found right now.';
@@ -95,6 +95,6 @@ $('#rg').onclick=radar;$('#rq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefau
 async function enter(){const r=await fetch('/api/auth',{headers:H()});if(r.ok){$('#login').hidden=true;$('#panel').hidden=false;list();radar()}else $('#lm').textContent='Wrong password or password not set.'}
 $('#go').onclick=()=>{sessionStorage.pw=$('#pw').value;enter()};if(sessionStorage.pw)enter();
 $('#f').onsubmit=async e=>{e.preventDefault();$('#m').textContent='Publishing…';const ed=$('#eid').value,extra=await payload();
-  const r=await fetch('/api/news'+(ed?'?id='+ed:''),{method:ed?'PUT':'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({title:$('#t').value,category:$('#c').value||'News',summary:$('#s').value,body:$('#b').value,hero:$('#h').checked,...extra})}),d=await r.json();
+  const r=await fetch('/api/news'+(ed?'?id='+ed:''),{method:ed?'PUT':'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({title:$('#t').value,category:$('#c').value||'News',summary:$('#s').value,body:$('#b').value,hero:$('#h').checked,credit:$('#cr').value,...extra})}),d=await r.json();
   $('#m').innerHTML=r.ok?`Saved. <a href="/story/${d.id}">View story</a>`:esc(d.error||'Failed');if(r.ok){reset();list()}};
 </script></body></html>
