@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Studio | CrickAngle</title><link rel="icon" href="/favicon-192.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Inter:wght@600&display=swap"><link rel="stylesheet" href="/style.css"><style>.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.row input,.row select{flex:1 1 150px;padding:10px;border:1px solid #718096;border-radius:4px;font:inherit}.sz button.on{background:#36BDF2}.cap{width:100%;max-width:720px}#f{display:grid;gap:10px;max-width:900px}#f input[type=text],#f input:not([type]),#f textarea{width:100%;box-sizing:border-box}h2{margin-top:30px}#perr{color:#b03a0b}.inbox p{border-bottom:1px solid #dde6ec;padding-bottom:8px;white-space:pre-wrap}#vars{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:10px 0}#vars canvas{width:100%;border-radius:8px;cursor:pointer;border:3px solid transparent;background:#071827}#vars canvas.on{border-color:#36BDF2}</style></head><body><main class="w"><h1>CrickAngle Studio</h1>
+<div id="login"><p><input id="pw" type="password" placeholder="Admin password"> <button id="go">Log in</button></p><p id="lm"></p></div>
+<div id="panel" hidden>
+<h2>1. Newsroom</h2><p><small>Latest cricket headlines from public news feeds. Use them as ideas; the writer produces original text.</small></p>
+<div class="row"><input id="rq" placeholder="Player, team or league (blank = all cricket)"><button type="button" id="rg">Search</button></div><div id="rl"></div>
+<h2>2. Prepare the story</h2>
+<div class="row"><input id="sh" placeholder="Headline or topic from the news"><input id="sl" placeholder="Source link (optional)"><input id="sn" placeholder="Player or team to focus on (optional)"></div>
+<p><button type="button" id="wr">Write the story and post copy</button> <span id="ws"></span></p>
+<details style="margin:12px 0"><summary><b>No paid key? Use ChatGPT for free</b></summary><p><button type="button" id="cpp">1. Copy the request for ChatGPT</button> <small id="cps"></small></p><p>2. Paste it into ChatGPT (with web search on), then paste its answer here:</p><textarea id="pa" class="cap" rows="5" placeholder="Paste ChatGPT's answer here"></textarea><p><button type="button" id="pf">3. Fill the form</button> <span id="ps"></span></p></details>
+<form id="f"><h2 id="ft">3. Story for the website</h2>
+<input id="t" placeholder="Headline" required maxlength="160"><input id="c" placeholder="Category (News, Prediction, Analysis, Player, Opinion, Pakistan...)" maxlength="30">
+<textarea id="s" placeholder="Short summary (shown on cards)" rows="2" maxlength="300" required></textarea>
+<textarea id="b" placeholder="Full story. Leave a blank line between paragraphs." rows="14" required></textarea>
+<p><b>Where should it appear on the site?</b> Every story appears in <i>Latest</i>. Also:</p>
+<label><input id="h" type="checkbox"> Top banner (highlights slideshow)</label>
+<label><input id="fe" type="checkbox"> Featured section (the 5 cards under the banner)</label><input id="eid" type="hidden">
+<input id="cr" placeholder="Photo credit (only if required, e.g. Getty Images)" maxlength="80">
+<h2>4. Photo and posters</h2>
+<label>Player photo: <input id="i" type="file" accept="image/*"></label><p id="warn"></p>
+<div id="ed" hidden>
+<p><small>Click the face on this photo so it always stays in view.</small></p><canvas id="th" style="max-width:300px;width:100%;cursor:crosshair;border-radius:6px"></canvas>
+<p><b>What kind of post?</b></p><div class="row"><select id="pt"><option value="news">News post (headline)</option><option value="score">Batter score card (runs, balls, against)</option></select></div>
+<p><b>Where will you post it?</b></p><div class="row sz" id="sz"></div>
+<div id="nf"><div class="row"><input id="tg" placeholder="Tag (BREAKING)"><input id="wh" placeholder="Headline line 1 (white)"><input id="cy" placeholder="Headline line 2 (sky blue)"></div><div class="row"><input id="sb" placeholder="Subline"></div></div>
+<div id="scf" hidden><div class="row"><input id="sp" placeholder="Player name"><input id="sr" type="number" placeholder="Runs"><input id="sbl" type="number" placeholder="Balls"></div><div class="row"><input id="s4" type="number" placeholder="Fours"><input id="s6" type="number" placeholder="Sixes"><input id="sa" placeholder="Against (e.g. Pakistan)"><input id="sm" placeholder="Match (e.g. 2nd T20I, Dubai)"></div><label><input id="no" type="checkbox"> Not out</label></div>
+<div class="row"><input id="fr" placeholder="Footer right" value="crickangle.com →"><input id="fl" placeholder="Footer left" value="Read the full story"></div>
+<p><b>Pick a design</b> (click one, then download):</p><p id="perr"></p><div id="vars"></div>
+<p><button type="button" id="dp">Download PNG</button> <button type="button" id="dj">Download JPG</button></p></div>
+<h2>5. Post text</h2>
+<p>Instagram<br><textarea id="ci" class="cap" rows="5"></textarea><br><button type="button" data-cp="ci">Copy</button></p>
+<p>X <small id="xn"></small><br><textarea id="cx2" class="cap" rows="3"></textarea><br><button type="button" data-cp="cx2">Copy</button></p>
+<p>Facebook<br><textarea id="cf" class="cap" rows="4"></textarea><br><button type="button" data-cp="cf">Copy</button></p>
+<p id="lkw" hidden><b>Story link:</b> <input id="lk" readonly style="max-width:520px"> <button type="button" data-cp="lk">Copy</button></p>
+<button id="sv">Publish to the website</button> <button type="button" id="cx" hidden>Cancel edit</button> <button type="button" id="nw" hidden>Start a new story</button><p id="m" role="status"></p></form>
+<h2>Messages from the contact form</h2><div id="inbox" class="inbox">Loading…</div>
+<h2>Published stories</h2><div id="list"></div></div></main>
+<script>
+const $=s=>document.querySelector(s),H=()=>({'x-admin':sessionStorage.pw||''}),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const SZ={ig:[1080,1350,'Instagram post 4:5'],sq:[1080,1080,'Square'],st:[1080,1920,'Story / Reel'],x:[1600,900,'X / Twitter'],fb:[1200,630,'Facebook'],web:[1600,900,'Website (no text)']};
+const NAVY='#071827',SKY='#4CC3FF';let img=null,px=.5,py=.25,kind='ig',vi=0;
+const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+const fonts=()=>Promise.race([Promise.all([document.fonts.load('italic 800 60px "Barlow Condensed"'),document.fonts.load('600 30px Inter')]),new Promise(r=>setTimeout(r,2500))]);
+function cover(c,im,x,y,w,h){const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.drawImage(im,x-(dw-w)*px,y-(dh-h)*py,dw,dh);c.restore()}
+function wrap(g,text,max){const out=[];let l='';for(const w of String(text).split(/\s+/).filter(Boolean)){const t=l?l+' '+w:w;if(g.measureText(t).width>max&&l){out.push(l);l=w}else l=t}if(l)out.push(l);return out}
+const geo=(k,v)=>{const [W,H]=SZ[k],land=W>H;if(k==='web')return{r:[0,0,W,H],land,over:false,panel:false};const m=56*(land?W/1400:W/1080);
+  if(land)return v===2?{r:[0,0,W,Math.round(H*.55)],land,over:false,panel:true}:v===3?{r:[m*.6,m*.6,W-m*1.2,H-m*1.2],land,over:true,panel:false,frame:true}:{r:[0,0,W,H],land,over:true,panel:false,strong:v===1};
+  const f=k==='st'?.6:.64;return v===1?{r:[0,0,W,H],land,over:true,panel:false,strong:true}:v===3?{r:[m*.8,m*2,W-m*1.6,Math.round(H*f)-m*2],land,over:false,panel:true,frame:true}:{r:[0,0,W,Math.round(H*(v===2?f-.02:f+.02))],land,over:false,panel:true}};
+const sco=()=>{if($('#pt').value!=='score')return null;const r=+$('#sr').value,b=+$('#sbl').value;if(!$('#sp').value||!(r>=0)||$('#sr').value==='')return null;return{n:$('#sp').value,r,b,f4:+$('#s4').value||0,f6:+$('#s6').value||0,a:$('#sa').value,m:$('#sm').value,no:$('#no').checked,sr:b?(r*100/b).toFixed(1):''}};
+async function art(k,scale,v){
+  await fonts();const S=sco(),[W,H]=SZ[k],G=geo(k,v),w=Math.round(W*scale),h=Math.round(H*scale),land=G.land,u=(land?W/1400:W/1080)*scale,m=56*u,sc=scale;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=v===2&&G.panel?SKY:NAVY;g.fillRect(0,0,w,h);
+  const [rx,ry,rw,rh]=G.r.map(x=>x*sc);if(G.panel&&v!==2){g.fillStyle=NAVY;g.fillRect(0,0,w,h)}
+  if(img){cover(g,img,rx,ry,rw,rh)}if(k==='web')return c;
+  if(G.over||G.panel){const gr=g.createLinearGradient(0,ry+rh*(G.strong?.25:land?.3:.55),0,ry+rh);gr.addColorStop(0,'rgba(7,24,39,0)');gr.addColorStop(1,v===2&&G.panel?'rgba(7,24,39,.0)':(G.over?'rgba(7,24,39,.94)':NAVY));g.fillStyle=gr;g.fillRect(rx,ry,rw,rh)}
+  if(G.frame){g.strokeStyle=SKY;g.lineWidth=6*u;g.strokeRect(rx,ry,rw,rh)}
+  const col=c=>v===2&&G.panel?(c==='#fff'||c==='#e6eef5'?NAVY:c===SKY?'#fff':c):c,tx=G.frame&&land?rx+m*.7:m,tr=G.frame&&land?rx+rw-m*.7:w-m,mw=tr-tx;
+  const bf=`italic 800 ${34*u}px "Barlow Condensed"`;g.font=bf;const A='CRICK',B='ANGLE',tw=g.measureText(A+'/'+B).width,p2=16*u,bw=tw+2*p2,bx=v===3&&!land?m*.8:w-m*.8-bw,by=G.frame&&land?ry+m*.4:m*.8;
+  g.fillStyle='rgba(7,24,39,.93)';g.fillRect(bx,by,bw,52*u);g.fillStyle='#fff';g.fillText(A,bx+p2,by+38*u);g.fillStyle=SKY;g.fillText('/',bx+p2+g.measureText(A).width,by+38*u);g.fillStyle='#fff';g.fillText(B,bx+p2+g.measureText(A+'/').width,by+38*u);
+  let y=G.frame&&land?ry+rh-m*.5:h-m;const fnt=`600 ${28*u}px Inter,sans-serif`;g.font=fnt;g.fillStyle=col('#fff');g.fillText(S&&S.m?S.m:$('#fl').value,tx,y);g.fillStyle=col(SKY);g.textAlign='right';g.fillText($('#fr').value,tr,y);g.textAlign='left';
+  y-=44*u;g.fillStyle=v===2&&G.panel?'rgba(7,24,39,.3)':'rgba(255,255,255,.28)';g.fillRect(tx,y,mw,2*u);y-=30*u;
+  const sub=S?`vs ${S.a||'the opposition'}${S.f4||S.f6?' · '+S.f4+' fours, '+S.f6+' sixes':''}${S.sr?' · SR '+S.sr:''}`:$('#sb').value;
+  g.font=`600 ${34*u}px Inter,sans-serif`;g.fillStyle=col('#e6eef5');const SL=wrap(g,sub,mw).slice(0,2);for(let i=SL.length-1;i>=0;i--){g.fillText(SL[i],tx,y);y-=46*u}y-=6*u;
+  let fs=(land?80:100)*u,L;
+  if(S){fs=(land?70:96)*u;const rt=S.r+(S.no?'*':'');g.font=`italic 800 ${fs*1.9}px "Barlow Condensed"`;const rwid=g.measureText(rt).width;g.fillStyle=col(SKY);g.fillText(rt,tx,y);g.font=`italic 800 ${fs*.7}px "Barlow Condensed"`;g.fillStyle=col('#fff');g.fillText('OFF '+S.b+' BALLS',tx+rwid+18*u,y);y-=fs*1.9*.98;
+    g.font=`italic 800 ${fs*.75}px "Barlow Condensed"`;g.fillStyle=col('#fff');wrap(g,S.n.toUpperCase(),mw).slice(0,2).reverse().forEach(t=>{g.fillText(t,tx,y);y-=fs*.75})}
+  else{const mk=()=>{g.font=`italic 800 ${fs}px "Barlow Condensed"`;return wrap(g,($('#wh').value||'').toUpperCase(),mw).map(t=>[t,'#fff']).concat(wrap(g,($('#cy').value||'').toUpperCase(),mw).map(t=>[t,SKY]))};L=mk();while(L.length>4&&fs>40*u){fs*=.92;L=mk()}for(let i=L.length-1;i>=0;i--){g.fillStyle=col(L[i][1]);g.fillText(L[i][0],tx,y);y-=fs*.98}}
+  const tag=(S?(S.r>=100?'CENTURY':S.r>=50?'FIFTY':'INNINGS'):($('#tg').value||'NEWS')).toUpperCase();g.font=`italic 800 ${26*u}px "Barlow Condensed"`;const tw2=g.measureText(tag).width+28*u;y-=4*u;g.fillStyle=v===2&&G.panel?NAVY:SKY;g.fillRect(tx,y-34*u,tw2,42*u);g.fillStyle=v===2&&G.panel?'#fff':NAVY;g.fillText(tag,tx+14*u,y-4*u);
+  return c;
+}
+let busy=false,again=false;
+async function redraw(){if(busy){again=true;return}busy=true;try{await redraw0();$('#perr').textContent=''}catch(e){$('#perr').textContent='Preview problem: '+(e&&e.message||e)}busy=false;if(again){again=false;redraw()}}
+async function redraw0(){
+  if(!img)return $('#ed').hidden=true;$('#ed').hidden=false;
+  const th=$('#th'),k=Math.min(1,300/img.width);th.width=img.width*k;th.height=img.height*k;const g=th.getContext('2d');g.drawImage(img,0,0,th.width,th.height);
+  const [,, bw,bh]=geo(kind,vi).r,s=Math.max(bw/img.width,bh/img.height),rx=bw/(img.width*s),ry=bh/(img.height*s);g.strokeStyle=SKY;g.lineWidth=3;g.strokeRect((1-rx)*px*th.width,(1-ry)*py*th.height,rx*th.width,ry*th.height);
+  const vars=$('#vars'),n=kind==='web'?1:4,sc=Math.min(1,380/SZ[kind][0]);
+  while(vars.children.length<n){const cv=document.createElement('canvas'),j=vars.children.length;cv.onclick=()=>{vi=j;[...vars.children].forEach((x,y)=>x.className=y===vi?'on':'')};vars.append(cv)}while(vars.children.length>n)vars.lastChild.remove();
+  if(vi>=n)vi=0;for(let j=0;j<n;j++){const pc=await art(kind,sc,j),cv=vars.children[j];cv.width=pc.width;cv.height=pc.height;cv.getContext('2d').drawImage(pc,0,0);cv.className=j===vi?'on':''}
+}
+$('#th').onclick=e=>{const r=e.target.getBoundingClientRect(),cx=(e.clientX-r.left)/r.width,cy=(e.clientY-r.top)/r.height,[,,bw,bh]=geo(kind,vi).r,s=Math.max(bw/img.width,bh/img.height),rx=bw/(img.width*s),ry=bh/(img.height*s),f=(c,r)=>r>=1?.5:Math.min(1,Math.max(0,Math.min(1-r,Math.max(0,c-r/2))/(1-r)));px=f(cx,rx);py=f(cy,ry);redraw()};
+$('#sz').innerHTML=Object.entries(SZ).map(([k,v])=>`<button type="button" data-k="${k}" class="${k===kind?'on':''}">${v[2]}</button>`).join('');
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('[data-k]').forEach(x=>x.className=x===b?'on':'');redraw()});
+['tg','fr','fl','wh','cy','sb','sp','sr','sbl','s4','s6','sa','sm','no'].forEach(id=>$('#'+id).addEventListener('input',()=>redraw()));
+$('#pt').onchange=()=>{const s=$('#pt').value==='score';$('#scf').hidden=!s;$('#nf').hidden=s;redraw()};
+$('#i').onchange=async e=>{const f=e.target.files[0];img=null;$('#warn').textContent='';if(f){img=await load(URL.createObjectURL(f));px=.5;py=.25;if(img&&img.width<1000)$('#warn').textContent='This photo is small ('+img.width+' px wide) and may look soft. A copy 1100+ px wide will be sharper.'}redraw()};
+const dl=async t=>{const c=await art(kind,1,vi),b=await new Promise(r=>c.toBlob(r,t==='png'?'image/png':'image/jpeg',.93)),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='crickangle-'+kind+'-'+(vi+1)+'.'+(t==='png'?'png':'jpg');a.click()};
+$('#dp').onclick=()=>dl('png');$('#dj').onclick=()=>dl('jpg');
+document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText($('#'+b.dataset.cp).value);b.textContent='Copied'});
+$('#cx2').oninput=()=>{const t=$('#cx2').value.replace(/https?:\/\/\S+/g,'x'.repeat(23));$('#xn').textContent='('+t.length+'/280, links count as 23)'};
+function fill(d){const p=d.poster||{},c=d.captions||{};$('#t').value=d.headline||'';$('#c').value=d.category||'News';$('#s').value=d.summary||'';$('#b').value=d.body||'';$('#tg').value=p.tag||'NEWS';$('#wh').value=p.white||'';$('#cy').value=p.cyan||'';$('#sb').value=p.subline||'';$('#ci').value=c.instagram||'';$('#cx2').value=c.x||'';$('#cf').value=c.facebook||'';$('#cx2').oninput();redraw()}
+const REQ=()=>`You are the news editor of CrickAngle, an independent cricket website (line: "Cricket, through your angle"). Write original, professional, neutral English in your own words. Never copy sentences from sources. Use web search to check the facts and latest coverage. Never invent quotes, scores or statistics; if something is unconfirmed, say so.
+Headline or topic: ${$('#sh').value}
+Source link (reference only): ${$('#sl').value}
+Player or team to focus on: ${$('#sn').value}
+Reply with ONLY a JSON object with these keys: headline (max 90 characters), category, summary (max 160 characters), body (full story, 5 to 7 paragraphs, 350 to 500 words, separated by blank lines, naming the key player in full), poster (object: tag such as BREAKING or NEWS, white = first picture headline line max 28 characters, cyan = second line max 28 characters, subline = one short sentence), captions (object: instagram = caption with line breaks and 6 to 8 hashtags, x = post under 250 characters, facebook = short post).`;
+$('#cpp').onclick=()=>{if(!$('#sh').value.trim()){$('#cps').textContent='Add a headline or topic first.';return}navigator.clipboard.writeText(REQ());$('#cps').textContent='Copied. Now paste it into ChatGPT.'};
+$('#pf').onclick=()=>{try{const m=$('#pa').value.match(/\{[\s\S]*\}/),d=JSON.parse(m[0]);if(!d.headline||!d.body)throw 0;fill(d);$('#ps').textContent='Filled. Read it and check the facts before publishing.'}catch{$('#ps').textContent='Could not read that. Ask ChatGPT to reply with only the JSON.'}};
+$('#wr').onclick=async()=>{const h=$('#sh').value.trim();if(!h){$('#ws').textContent='Add a headline or topic first.';return}$('#ws').textContent='Writing… this can take up to a minute.';$('#wr').disabled=true;
+  try{const r=await fetch('/api/write',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({headline:h,link:$('#sl').value,notes:$('#sn').value})}),d=await r.json();if(!r.ok)throw d.error||'Failed';fill(d);$('#ws').textContent='Done. Read it, check the facts, then add the photo below.';$('#f').scrollIntoView()}catch(e){$('#ws').textContent=String(e)}$('#wr').disabled=false};
+async function payload(){if(!img)return{};const k=Math.min(1,1600/img.width),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return{image:c.toDataURL('image/jpeg',.86),fx:Math.round(px*100),fy:Math.round(py*100)}}
+function reset(){$('#f').reset();$('#eid').value='';$('#sv').textContent='Publish to the website';$('#ft').textContent='3. Story for the website';$('#cx').hidden=true;img=null;$('#warn').textContent='';redraw()}
+function addLink(L){const strip=t=>t.replace(/\n*(Read the full story|Full story)[^\n]*$/i,'').trimEnd();$('#ci').value=strip($('#ci').value)+'\n\nRead the full story (link in bio): '+L;$('#cx2').value=strip($('#cx2').value)+'\n\nRead the full story: '+L;$('#cf').value=strip($('#cf').value)+'\n\nRead the full story: '+L;$('#cx2').oninput()}
+async function list(){const r=await(await fetch('/api/news')).json();$('#list').innerHTML=r.items.map(i=>`<p><b>${esc(i.title)}</b> <small>(${esc(i.category)}${i.hero?' · banner':''}${i.feat?' · featured':''})</small> <button data-e="${i.id}">Edit</button> <button data-d="${i.id}">Delete</button></p>`).join('')||'<p>No stories yet.</p>';
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this story?')){await fetch('/api/news?id='+b.dataset.d,{method:'DELETE',headers:H()});list()}});
+  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=async()=>{const d=await(await fetch('/api/news?id='+b.dataset.e,{headers:H()})).json();$('#eid').value=b.dataset.e;$('#t').value=d.title;$('#c').value=d.category;$('#s').value=d.summary;$('#b').value=d.body;$('#h').checked=!!d.hero;$('#fe').checked=!!d.feat;$('#cr').value=d.credit||'';$('#sv').textContent='Save changes';$('#ft').textContent='Edit story';$('#cx').hidden=false;$('#f').scrollIntoView()})}
+$('#cx').onclick=reset;$('#nw').onclick=()=>{reset();$('#lkw').hidden=true;$('#nw').hidden=true};
+async function inbox(){try{const r=await(await fetch('/api/messages',{headers:H()})).json();$('#inbox').innerHTML=(r.items||[]).map(m=>`<p><b>${esc(m.subject)}</b> from ${esc(m.name)} (<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>) <small>${new Date(m.at).toLocaleString()}</small>\n${esc(m.message)}\n<button type="button" data-m="${m.id}">Delete</button></p>`).join('')||'No messages yet.';document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{await fetch('/api/messages?id='+b.dataset.m,{method:'DELETE',headers:H()});inbox()})}catch{$('#inbox').textContent='Could not load messages.'}}
+async function radar(){const q=$('#rq').value.trim();$('#rl').textContent='Searching…';try{const r=await fetch('/api/radar?q='+encodeURIComponent(q),{headers:H()}),d=await r.json();
+  $('#rl').innerHTML=(d.items||[]).map((i,n)=>{const h=Math.max(0,Math.round((Date.now()-i.date)/36e5));return `<p><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a> <small>${esc(i.source)} · ${h<48?h+'h ago':Math.round(h/24)+'d ago'}</small> <button type="button" data-p="${n}">Prepare post</button></p>`}).join('')||'Nothing found right now.';
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const i=d.items[b.dataset.p];$('#sh').value=i.title;$('#sl').value=i.link;$('#sh').scrollIntoView();$('#sh').focus()})}catch{$('#rl').textContent='The newsroom is unavailable right now.'}}
+$('#rg').onclick=radar;$('#rq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();radar()}};
+async function enter(){const r=await fetch('/api/auth',{headers:H()});if(r.ok){$('#login').hidden=true;$('#panel').hidden=false;list();radar();inbox()}else $('#lm').textContent='Wrong password or password not set.'}
+$('#go').onclick=()=>{sessionStorage.pw=$('#pw').value;enter()};if(sessionStorage.pw)enter();
+$('#f').onsubmit=async e=>{e.preventDefault();$('#m').textContent='Publishing…';const ed=$('#eid').value,extra=await payload();
+  const r=await fetch('/api/news'+(ed?'?id='+ed:''),{method:ed?'PUT':'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({title:$('#t').value,category:$('#c').value||'News',summary:$('#s').value,body:$('#b').value,hero:$('#h').checked,feat:$('#fe').checked,credit:$('#cr').value,...extra})}),d=await r.json();
+  $('#m').innerHTML=r.ok?`Saved. <a href="/story/${d.id}">View story</a>. The link is now in your post text below.`:esc(d.error||'Failed');if(r.ok){const L=location.origin+'/story/'+d.id;$('#eid').value=d.id;$('#sv').textContent='Save changes';$('#nw').hidden=false;$('#lk').value=L;$('#lkw').hidden=false;addLink(L);list()}};
+</script></body></html>
