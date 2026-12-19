@@ -43,6 +43,7 @@ export default {
       const urls = [...pg.map(x => url.origin + '/' + x), ...idx.map(i => url.origin + '/story/' + i.id)];
       return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => '<url><loc>' + u + '</loc></url>').join('') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
     }
+    if (p === '/api/diag' || p === '/api/refresh') return feed(request, env, p);
     if (p === '/api/contact' && request.method === 'POST') return contact(request, env);
     if (p === '/api/messages') return messages(request, env, url);
     if (p === '/api/write' && request.method === 'POST') return write(request, env);
@@ -202,4 +203,25 @@ async function messages(request,env,url){
   const list=(await env.CACHE.get('msg:list','json'))||[];
   if(request.method==='DELETE'){const id=url.searchParams.get('id');await env.CACHE.put('msg:list',JSON.stringify(list.filter(m=>m.id!==id)));return json({ok:true})}
   return json({items:list});
+}
+
+async function diag(env){
+  const day='calls:'+new Date().toISOString().slice(0,10),out={callsToday:Number(await env.CACHE.get(day))||0,dailyCap:95};
+  for(const k of ['currentMatches','matches']){
+    const c=await env.CACHE.get('v2:'+k,'json');
+    if(!c){out[k]='nothing saved yet';continue}
+    const d=c.data||[];
+    out[k]={savedMinutesAgo:Math.round((Date.now()-c.at)/60000),matchesInList:d.length,started:d.filter(m=>m.matchStarted).length,liveNow:d.filter(m=>m.matchStarted&&!m.matchEnded).length,lastFetchFailedRecently:!!await env.CACHE.get('fail:v2:'+k),
+      bigTeams:d.filter(m=>/england|south africa|australia|new zealand|india|pakistan/i.test(m.name)).slice(0,14).map(m=>({match:m.name,started:m.matchStarted,ended:m.matchEnded,status:m.status,startTime:m.dateTimeGMT}))};
+  }
+  return out;
+}
+async function feed(request,env,p){
+  if(!authed(request,env))return json({error:'no'},401);
+  if(p==='/api/refresh'&&request.method==='POST'){
+    for(const k of ['v2:currentMatches','v2:matches','fail:v2:currentMatches','fail:v2:matches'])await env.CACHE.delete(k);
+    await onRequestGet({request:new Request(new URL('/api/live',request.url)),env,params:{type:'live'}});
+    await onRequestGet({request:new Request(new URL('/api/upcoming',request.url)),env,params:{type:'upcoming'}});
+  }
+  return json(await diag(env));
 }
