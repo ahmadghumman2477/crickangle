@@ -30,7 +30,7 @@ async function show(){
     const res=await fetch(`/api/${tab}${id?'?id='+encodeURIComponent(id):''}`),j=await res.json();
     if(here!==location.hash)return;
     if(!res.ok)throw 0;
-    const d=j.data;let h='';
+    let d=j.data;let h='';if(tab==='live'){try{const r2=await fetch('/api/upcoming');if(r2.ok){const j2=await r2.json(),seen=new Set(d.map(m=>m.id));d=d.concat(j2.data.filter(m=>!seen.has(m.id)))}}catch{}}
     let list,draw;
     if(tab==='events'){list=d;draw=s=>`<a class="card" href="#series=${e(s.id)}"><h3>${e(s.name)}</h3><p>${e(s.startDate)} to ${e(s.endDate)}</p></a>`;h='<div id="list"></div>';}
     else if(tab==='series')h=`<h2>${e(d.info?.name)}</h2>`+(d.matchList||[]).map(m=>card(m)).join('');

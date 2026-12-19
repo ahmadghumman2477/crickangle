@@ -1,5 +1,5 @@
 const MIN=60,HOUR=3600;
-const ROUTES={live:['currentMatches',30*MIN,0,2],results:['currentMatches',30*MIN,0,2],upcoming:['matches',12*HOUR,0,3],events:['series',24*HOUR,0,1],series:['series_info',12*HOUR,1,1],card:['match_scorecard',20*MIN,1,1]};
+const ROUTES={live:['currentMatches',45*MIN,0,3],results:['currentMatches',45*MIN,0,3],upcoming:['matches',12*HOUR,0,4],events:['series',24*HOUR,0,1],series:['series_info',12*HOUR,1,1],card:['match_scorecard',20*MIN,1,1]};
 const json=(b,s=200)=>new Response(JSON.stringify(b),{status:s,headers:{'content-type':'application/json','cache-control':'no-store'}});
 export async function onRequestGet({request,env,params}){
   const route=ROUTES[params.type];

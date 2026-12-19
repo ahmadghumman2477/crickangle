@@ -20,14 +20,17 @@ async function load(q){try{return(await(await fetch('/api/news'+(q?'?q='+encodeU
     show(0);run();
   }
   if(items.length){
-    if(feat)feat.innerHTML=items.slice(0,5).map(card).join('');
+    if(feat){const fl=items.filter(i=>i.feat);feat.innerHTML=(fl.length?fl:items).slice(0,5).map(card).join('')}
     if(lat){lat.children[0].outerHTML=card(items[0]);lat.children[1].innerHTML=items.slice(1,10).map(card).join('');
       const an=items.find(i=>/predict|analysis/i.test(i.category+' '+i.title));if(an&&lat.children[2])lat.children[2].outerHTML=card(an)}
   }
   if(mos){
-    const keys=['prediction','analysis','comparison','player','opinion','stat'];
-    [...mos.children].forEach((t,j)=>{const m=items.find(i=>(i.category+' '+i.title+' '+i.summary).toLowerCase().includes(keys[j]));if(!m)return;
-      const a=document.createElement('a');a.className=t.className;a.href='/latest?q='+keys[j];a.innerHTML=t.innerHTML;if(m.img)a.style.cssText='--img:linear-gradient(#07182733,#071827cc),url(/api/img/'+m.id+');background-position:'+pos(m);t.replaceWith(a)});
+    const T=[...mos.children],keys=['prediction','analysis','comparison','player','opinion','stat'],nm=x=>parseInt(String(x).replace(/,/g,''),10);
+    const set=(j,o)=>{const t=T[j],a=document.createElement(o.href?'a':'div');a.className=t.className;if(o.href)a.href=o.href;a.innerHTML=`<h3>${esc(o.title)}</h3><p>${esc(o.text)}</p>`;if(o.img)a.style.cssText='--img:linear-gradient(#07182733,#071827d9),url(/api/img/'+o.img.id+');background-position:'+pos(o.img);t.replaceWith(a);T[j]=a};
+    [1,3,4].forEach(j=>{const m=items.find(i=>(i.category+' '+i.title+' '+i.summary).toLowerCase().includes(keys[j]));if(m)set(j,{href:'/story/'+m.id,title:T[j].querySelector('h3').textContent,text:m.title,img:m.img?m:null})});
+    try{const f=(await(await fetch('/api/predict')).json()).items[0];if(f){const c=f.counts,tt=c[0]+c[1];set(0,{href:'/predictions',title:'Match predictions',text:f.teams[0]+' v '+f.teams[1]+(tt?': '+Math.round(Math.max(c[0],c[1])*100/tt)+'% of fans back '+f.teams[c[0]>=c[1]?0:1]:': cast your prediction')})}}catch{}
+    try{const a=(await(await fetch('/api/rankings?f=men-test')).json()).teams;if(a&&a[1])set(2,{href:'/rankings',title:'Team comparisons',text:a[0].team+' ('+a[0].rating+') lead '+a[1].team+' ('+a[1].rating+') in the Test rankings'})}catch{}
+    try{const a=(await(await fetch('/api/rankings?f=men-t20i')).json()).teams;if(a&&a[1]){const g=nm(a[0].rating)-nm(a[1].rating);set(5,{href:'/rankings',title:'Statistical insights',text:'T20I rankings: '+a[0].team+' on '+a[0].rating+' points'+(isFinite(g)?', '+g+' clear of '+a[1].team:'')})}}catch{}
   }
   if(nl){
     const lim=+nl.dataset.limit||999,show=l=>nl.innerHTML=l.slice(0,lim).map(card).join('')||'<p>No stories found.</p>';
