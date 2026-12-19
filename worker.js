@@ -212,7 +212,9 @@ async function diag(env){
     if(!c){out[k]='nothing saved yet';continue}
     const d=c.data||[];
     out[k]={savedMinutesAgo:Math.round((Date.now()-c.at)/60000),matchesInList:d.length,started:d.filter(m=>m.matchStarted).length,liveNow:d.filter(m=>m.matchStarted&&!m.matchEnded).length,lastFetchFailedRecently:!!await env.CACHE.get('fail:v2:'+k),
-      bigTeams:d.filter(m=>/england|south africa|australia|new zealand|india|pakistan/i.test(m.name)).slice(0,14).map(m=>({match:m.name,started:m.matchStarted,ended:m.matchEnded,status:m.status,startTime:m.dateTimeGMT}))};
+      totalAtSource:c.total||'unknown',
+      liveLooking:d.filter(m=>!m.matchEnded&&(m.matchStarted||(m.status&&!/start|not started|yet to|tbc|schedule/i.test(m.status)))).slice(0,30).map(m=>m.name+' | '+m.status),
+      mensInternationals:d.filter(m=>isIntl(m)&&!/women|u19|under|softball/i.test(m.name)).slice(0,20).map(m=>({match:m.name,started:m.matchStarted,ended:m.matchEnded,status:m.status,startTime:m.dateTimeGMT}))};
   }
   return out;
 }

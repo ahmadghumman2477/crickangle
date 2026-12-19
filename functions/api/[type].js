@@ -15,7 +15,7 @@ export async function onRequestGet({request,env,params}){
   let calls=Number(await env.CACHE.get(day))||0;
   if(calls>=95||await env.CACHE.get('fail:'+key))return fallback();
   try{
-    let data=[];
+    let data=[],total=0;
     for(let off=0;off<pages*25;off+=25){
       if(off>0&&calls>=95)break;
       calls++;await env.CACHE.put(day,String(calls),{expirationTtl:2*24*HOUR});
@@ -25,11 +25,12 @@ export async function onRequestGet({request,env,params}){
       const r=await (await fetch(u)).json();
       if(r.status!=='success'||!r.data)throw new Error('api');
       if(needsId){data=r.data;break}
+      if(r.info&&r.info.totalRows)total=r.info.totalRows;
       data=data.concat(r.data);
       if(!(r.info?.totalRows>off+25))break;
     }
     if(!needsId)data=[...new Map(data.map(m=>[m.id,m])).values()];
-    const fresh={at:Date.now(),data};
+    const fresh={at:Date.now(),data,total};
     await env.CACHE.put(key,JSON.stringify(fresh));
     return json(fresh);
   }catch{

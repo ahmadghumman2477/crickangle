@@ -4,3 +4,12 @@ function flag(name){
   return c?`<img class="fl" src="https://flagcdn.com/w40/${c}.png" alt="" width="24" height="18" loading="lazy">`:'';
 }
 function flags(m){const ti=m.teamInfo||[];return (m.teams||[]).map(n=>{const t=ti.find(x=>x.name===n),h=flag(n);return h||(t&&t.img?`<img class="fl" src="${t.img}" alt="" width="24" height="18" loading="lazy" onerror="this.remove()">`:'')}).join('')}
+
+const _mt=m=>Date.parse((m.dateTimeGMT||m.date||'')+(/Z$/.test(m.dateTimeGMT||'')?'':'Z'))||0;
+function isLive(m){if(m.matchEnded)return false;if(m.matchStarted)return true;const s=m.status||'';return !!s&&!/start|not started|yet to|tbc|abandon|postpone|cancel|schedule/i.test(s)&&_mt(m)<=Date.now()+36e5}
+const isUpcoming=m=>!m.matchEnded&&!isLive(m);
+const _NAT=/^(afghanistan|australia|bangladesh|england|india|ireland|new zealand|pakistan|south africa|sri lanka|west indies|zimbabwe|usa|united states( of america)?|namibia|nepal|netherlands|scotland|oman|canada|uganda|kenya|hong kong|uae|united arab emirates|papua new guinea|italy)$/i;
+function imp(m){const n=m.name||'',t=m.teams||[];if(/softball/i.test(n))return 0;const women=/women|u19|under[- ]?19/i.test(n),nat=t.length>1&&t.every(x=>_NAT.test(String(x).trim()));
+  if(!women&&(nat||/\bicc\b|world cup|tour of|tri[- ]?series|asia cup|champions trophy/i.test(n)))return 4;
+  if(women&&(/\bicc\b|world cup|tour of|asia cup/i.test(n)||t.every(x=>_NAT.test(String(x).replace(/\s+(women|under[- ]?\d+|u\d+)$/i,'').trim()))))return 3;
+  if(/premier league|big bash|super league|\b(ipl|psl|bbl|bpl|cpl|lpl|mlc|sa20|ilt20)\b|t20 league|ranji|vijay hazare|syed mushtaq/i.test(n))return 2;return 1}
