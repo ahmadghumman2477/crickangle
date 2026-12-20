@@ -39,11 +39,16 @@ export default {
     const url = new URL(request.url), p = url.pathname;
     if (p === '/sitemap.xml') {
       const idx = (await env.CACHE.get('news:index', 'json')) || [];
-      const pg = ['', 'latest', 'fixtures', 'rankings', 'predictions', 'about', 'contact', 'privacy', 'terms', 'editorial-policy', 'disclaimer'];
+      const pg = ['', 'latest', 'fixtures', 'rankings', 'predictions', 'quiz', 'about', 'contact', 'privacy', 'terms', 'editorial-policy', 'disclaimer'];
       const urls = [...pg.map(x => url.origin + '/' + x), ...idx.map(i => url.origin + '/story/' + i.id)];
       return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => '<url><loc>' + u + '</loc></url>').join('') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
     }
     if (p === '/api/diag' || p === '/api/refresh') return feed(request, env, p);
+    if (p === '/api/newsquiz') return newsquiz(request, env);
+    if (p === '/api/ss' && request.method === 'GET') return ssProbe(request, env);
+    if (p === '/api/poll') return poll(request, env);
+    if (p === '/api/polls') return polls(request, env, url);
+    if (p === '/api/reply' && request.method === 'POST') return reply(request, env);
     if (p === '/api/contact' && request.method === 'POST') return contact(request, env);
     if (p === '/api/messages') return messages(request, env, url);
     if (p === '/api/write' && request.method === 'POST') return write(request, env);
@@ -226,4 +231,69 @@ async function feed(request,env,p){
     await onRequestGet({request:new Request(new URL('/api/upcoming',request.url)),env,params:{type:'upcoming'}});
   }
   return json(await diag(env));
+}
+
+async function reply(request,env){
+  if(!authed(request,env))return json({error:'no'},401);
+  const b=await request.json().catch(()=>({})),list=(await env.CACHE.get('msg:list','json'))||[],m=list.find(x=>x.id===b.id);
+  if(!m)return json({error:'Message not found.'},404);
+  const text=String(b.text||'').trim().slice(0,5000);
+  if(text.length<2)return json({error:'Write your reply first.'},400);
+  if(!env.RESEND_API_KEY)return json({error:'Sending is not switched on yet. Add RESEND_API_KEY in Cloudflare (see the setup steps).'},503);
+  const quoted=String(m.message).split('\n').map(l=>'> '+l).join('\n');
+  try{
+    const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:'CrickAngle <contact@crickangle.com>',to:[m.email],reply_to:'contact@crickangle.com',subject:'Re: '+m.subject,text:text+'\n\n--\nCrickAngle\ncrickangle.com\n\nOn '+new Date(m.at).toUTCString()+', '+m.name+' wrote:\n'+quoted})});
+    if(!r.ok)throw 0;
+    m.replied=true;m.reply=text;m.repliedAt=Date.now();
+    await env.CACHE.put('msg:list',JSON.stringify(list));
+    return json({ok:true});
+  }catch{return json({error:'The email could not be sent. Check your email setup and try again.'},502)}
+}
+
+const DEFP=[['Which cricket format do you enjoy most?',['Test cricket','One Day Internationals','T20','T10 and The Hundred']],['What wins a Test match most often?',['Strong batting','Quality bowling','Sharp fielding','Smart captaincy']],['How do you mostly follow cricket?',['On TV','Phone apps','Websites','Social media']],['Should more Tests be played as day-night matches?',['Yes','No','Only some of them']],['Which skill is the most exciting to watch?',['Fast bowling','Spin bowling','Big hitting','Brilliant fielding']],['How do you like to watch a match?',['At the ground','With family at home','With friends','Alone with the commentary']]];
+async function curPoll(env){const l=(await env.CACHE.get('poll:list','json'))||[];if(l[0])return l[0];const wk=Math.floor(Date.now()/6048e5),i=wk%DEFP.length;return{id:'d'+i+'-'+wk,q:DEFP[i][0],opts:DEFP[i][1]}}
+async function poll(request,env){
+  const p=await curPoll(env);
+  if(request.method==='POST'){
+    const b=await request.json().catch(()=>({}));
+    if(b.id!==p.id||!Number.isInteger(b.pick)||b.pick<0||b.pick>=p.opts.length)return json({error:'Voting is closed for this poll.'},400);
+    const ip=request.headers.get('cf-connecting-ip')||'',h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('p'+ip+p.id)))].slice(0,8).map(x=>x.toString(16)).join(''),c=(await env.CACHE.get('pc:'+p.id,'json'))||p.opts.map(()=>0);
+    if(!await env.CACHE.get('pv2:'+p.id+':'+h)){c[b.pick]++;await env.CACHE.put('pc:'+p.id,JSON.stringify(c),{expirationTtl:7776000});await env.CACHE.put('pv2:'+p.id+':'+h,'1',{expirationTtl:7776000})}
+    return json({counts:c});
+  }
+  return json({id:p.id,q:p.q,opts:p.opts,counts:(await env.CACHE.get('pc:'+p.id,'json'))||p.opts.map(()=>0)});
+}
+async function polls(request,env,url){
+  if(!authed(request,env))return json({error:'no'},401);
+  const l=(await env.CACHE.get('poll:list','json'))||[];
+  if(request.method==='POST'){
+    const b=await request.json().catch(()=>({})),q=String(b.q||'').trim(),o=(Array.isArray(b.opts)?b.opts:[]).map(x=>String(x).trim().slice(0,60)).filter(Boolean).slice(0,6);
+    if(q.length<5||q.length>140||o.length<2)return json({error:'Add a question (5 to 140 characters) and at least two options.'},400);
+    l.unshift({id:'p'+Date.now().toString(36),q,opts:o,at:Date.now()});await env.CACHE.put('poll:list',JSON.stringify(l.slice(0,50)));return json({ok:true});
+  }
+  if(request.method==='DELETE'){const id=url.searchParams.get('id');await env.CACHE.put('poll:list',JSON.stringify(l.filter(x=>x.id!==id)));return json({ok:true})}
+  const cur=await curPoll(env);
+  return json({current:cur,items:await Promise.all(l.map(async x=>({...x,counts:(await env.CACHE.get('pc:'+x.id,'json'))||x.opts.map(()=>0)})))});
+}
+
+async function newsquiz(request,env){
+  if(request.method==='GET'){
+    const c=await env.CACHE.get('nq:current','json');
+    return json(!c||Date.now()-c.at>36*3600*1000?{questions:[]}:c);
+  }
+  if(!authed(request,env))return json({error:'no'},401);
+  if(request.method==='DELETE'){await env.CACHE.delete('nq:current');return json({ok:true})}
+  const b=await request.json().catch(()=>({})),raw=Array.isArray(b.questions)?b.questions:[];
+  const qs=raw.slice(0,5).map(x=>({q:String(x.q||x.question||'').slice(0,200),options:(Array.isArray(x.options)?x.options:[]).map(o=>String(o).slice(0,80)).slice(0,4),answer:Number(x.answer),explain:String(x.explain||x.explanation||'').slice(0,300)})).filter(x=>x.q&&x.options.length===4&&Number.isInteger(x.answer)&&x.answer>=0&&x.answer<4);
+  if(qs.length<3)return json({error:'Need at least 3 valid questions, each with 4 options and a correct answer number from 0 to 3.'},400);
+  await env.CACHE.put('nq:current',JSON.stringify({at:Date.now(),title:String(b.title||'').slice(0,80),questions:qs}));
+  return json({ok:true,count:qs.length});
+}
+async function ssProbe(request,env){
+  if(!authed(request,env))return json({error:'no'},401);
+  try{
+    const r=await fetch('https://sportscore.com/api/widget/matches/?sport=cricket&limit=60',{headers:{'user-agent':'CrickAngle/1.0 (+https://crickangle.com)',accept:'application/json'},signal:AbortSignal.timeout(8000)});
+    const t=await r.text();
+    return json({httpStatus:r.status,characters:t.length,first3500Characters:t.slice(0,3500)});
+  }catch{return json({error:'Could not reach SportScore from the site.'},502)}
 }
