@@ -1,7 +1,7 @@
 const out=document.getElementById('out'),note=document.getElementById('note');
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const when=m=>m.dateTimeGMT?new Date(m.dateTimeGMT.replace(/Z?$/,'Z')).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):e(m.date);
-const card=(m,live)=>`<a class="card" href="#card=${e(m.id)}">${live?'<small>● In progress</small>':''}<h3>${flags(m)} ${e(m.name)}</h3>${(m.score||[]).map(s=>`<div><b>${e(s.inning)}</b> ${e(s.r)}/${e(s.w)} (${e(s.o)})</div>`).join('')}<p>${when(m)} · ${e(m.venue)}<br>${e(m.status)}</p></a>`;
+const card=(m,live)=>`<a class="card" ${m.link?`href="${e(m.link)}" target="_blank" rel="noopener"`:`href="#card=${e(m.id)}"`}>${live?'<small>● In progress</small>':''}<h3>${flags(m)} ${e(m.name)}</h3>${m.ss?m.teams.map((t,i)=>m.ss[i]?`<div><b>${e(t)}</b> ${e(m.ss[i])}</div>`:'').join(''):''}${(m.score||[]).map(s=>`<div><b>${e(s.inning)}</b> ${e(s.r)}/${e(s.w)} (${e(s.o)})</div>`).join('')}<p>${when(m)}${m.venue?' · '+e(m.venue):''}<br>${e(m.status)}</p></a>`;
 const table=(h,rows)=>`<div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${e(x)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 const bar=document.createElement('div');bar.className='tabs filters';out.before(bar);
 let filter='All';
@@ -27,10 +27,10 @@ async function show(){
   out.textContent='Loading…';bar.innerHTML='';
   const here=location.hash;
   try{
-    const res=await fetch(`/api/${tab}${id?'?id='+encodeURIComponent(id):''}`),j=await res.json();
+    const res=await fetch(`/api/${(tab==='live'||tab==='upcoming'||tab==='results')?'all':tab}${id?'?id='+encodeURIComponent(id):''}`),j=await res.json();
     if(here!==location.hash)return;
     if(!res.ok)throw 0;
-    let d=j.data;let h='';if(tab==='live'){try{const r2=await fetch('/api/upcoming');if(r2.ok){const j2=await r2.json(),seen=new Set(d.map(m=>m.id));d=d.concat(j2.data.filter(m=>!seen.has(m.id)))}}catch{}}
+    let d=j.data;let h='';
     let list,draw;
     if(tab==='events'){list=d;draw=s=>`<a class="card" href="#series=${e(s.id)}"><h3>${e(s.name)}</h3><p>${e(s.startDate)} to ${e(s.endDate)}</p></a>`;h='<div id="list"></div>';}
     else if(tab==='series')h=`<h2>${e(d.info?.name)}</h2>`+(d.matchList||[]).map(m=>card(m)).join('');

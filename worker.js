@@ -33,7 +33,7 @@ async function rankings(request,env){
 }
 const json=(b,s=200)=>new Response(JSON.stringify(b),{status:s,headers:{'content-type':'application/json','cache-control':'no-store'}});
 
-export default {
+const APP = {
   async fetch(request, env) {
     if (new URL(request.url).pathname === '/api/rankings') return rankings(request, env);
     const url = new URL(request.url), p = url.pathname;
@@ -44,6 +44,7 @@ export default {
       return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => '<url><loc>' + u + '</loc></url>').join('') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
     }
     if (p === '/api/diag' || p === '/api/refresh') return feed(request, env, p);
+    if (p === '/api/all') return allMatches(request, env);
     if (p === '/api/newsquiz') return newsquiz(request, env);
     if (p === '/api/ss' && request.method === 'GET') return ssProbe(request, env);
     if (p === '/api/poll') return poll(request, env);
@@ -297,3 +298,34 @@ async function ssProbe(request,env){
     return json({httpStatus:r.status,characters:t.length,first3500Characters:t.slice(0,3500)});
   }catch{return json({error:'Could not reach SportScore from the site.'},502)}
 }
+
+async function ssMatches(env){
+  const c=await env.CACHE.get('ss:m','json');if(c&&Date.now()-c.at<120000)return c.data;
+  try{
+    const r=await fetch('https://sportscore.com/api/widget/matches/?sport=cricket&limit=80',{headers:{'user-agent':'CrickAngle/1.0 (+https://crickangle.com)',accept:'application/json'},signal:AbortSignal.timeout(8000)});
+    if(!r.ok)throw 0;const d=await r.json(),list=(Array.isArray(d.matches)?d.matches:[]).filter(m=>m.home&&m.away).map(m=>{
+      const s=String(m.status||'').toLowerCase(),live=s==='live',ended=/finish|end|result|complete|full|cancel|abandon|postpone/.test(s),t=String(m.time||'').replace(/(\+00:00|Z)$/,''),sc=x=>x&&x!=='-'?String(x):'';
+      return{id:'ss-'+m.home_slug+'-'+m.away_slug+'-'+t.slice(0,10),name:m.home+' vs '+m.away+', '+(m.competition||'Cricket'),teams:[m.home,m.away],matchStarted:live||ended,matchEnded:ended,status:m.status_text||m.status||'',dateTimeGMT:t,venue:'',ss:[sc(m.home_score),sc(m.away_score)],link:/^\/cricket\//.test(m.url||'')?'https://sportscore.com'+m.url:'',src:'ss'};
+    });
+    await env.CACHE.put('ss:m',JSON.stringify({at:Date.now(),data:list}));return list;
+  }catch{return c?c.data:[]}
+}
+async function allMatches(request,env){
+  const get=async t=>{try{return(await(await onRequestGet({request:new Request(new URL('/api/'+t,request.url)),env,params:{type:t}})).json()).data||[]}catch{return[]}};
+  const [a,b,s]=await Promise.all([get('live'),get('upcoming'),ssMatches(env)]);
+  const key=m=>(m.teams||[]).map(x=>String(x).toLowerCase().replace(/[^a-z]/g,'')).sort().join('|')+'|'+String(m.dateTimeGMT||m.date||'').slice(0,10),liveish=m=>!m.matchEnded&&m.matchStarted,map=new Map();
+  for(const m of [...a,...b])if(!map.has(m.id))map.set(m.id,m);
+  const byKey=new Map([...map.values()].map(m=>[key(m),m]));
+  for(const m of s){const k=key(m),ex=byKey.get(k);if(!ex){map.set(m.id,m);byKey.set(k,m)}else if(liveish(m)&&!liveish(ex)){map.delete(ex.id);map.set(m.id,m);byKey.set(k,m)}else if(m.ss&&(m.ss[0]||m.ss[1])&&!(ex.score&&ex.score.length)&&!ex.ss){ex.ss=m.ss;ex.link=m.link}}
+  return json({data:[...map.values()]});
+}
+async function ipHash(request){const ip=request.headers.get('cf-connecting-ip')||'';return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bf'+ip)))].slice(0,8).map(x=>x.toString(16)).join('')}
+export default {
+  async fetch(request,env,ctx){
+    const key=request.headers.get('x-admin');let k;
+    if(key&&env.CACHE){k='bf:'+await ipHash(request);if((Number(await env.CACHE.get(k))||0)>=10)return json({error:'Too many wrong passwords. Please try again in 15 minutes.'},429)}
+    const res=await APP.fetch(request,env,ctx);
+    if(key&&env.CACHE&&res.status===401)await env.CACHE.put(k,String((Number(await env.CACHE.get(k))||0)+1),{expirationTtl:900});
+    return res;
+  }
+};
