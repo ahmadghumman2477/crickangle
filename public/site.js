@@ -9,5 +9,7 @@ let qt;$('#q').oninput=e=>{clearTimeout(qt);const v=e.target.value.trim(),h=$('#
 fetch('/api/site').then(r=>r.ok?r.json():null).then(s=>{if(!s)return;
   if(s.breaking){const bar=document.createElement(s.link?'a':'div');bar.className='breaking';if(s.link)bar.href=s.link;const tag=document.createElement('b');tag.textContent='Breaking';bar.append(tag,' '+s.breaking);$('header').after(bar)}
   const n=$('#num');if(n&&s.number){n.querySelector('.big').textContent=s.number;n.querySelector('p').textContent=s.numberText||''}
+  const pl=$('#player');if(pl&&s.player){const p=s.player,add=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;pl.append(x);return x};
+    pl.textContent='';add('h4','Player spotlight');if(p.img){const i=add('img','');i.src='/api/img/player?v='+p.v;i.alt=p.name}add('h3',p.name);if(p.team)add('small',p.team);if(p.note)add('p',p.note);if(p.credit)add('small','Photo: '+p.credit,'credit');pl.hidden=false}
   const q=$('#quote');if(q&&s.quote){q.querySelector('p').textContent='“'+s.quote+'”';q.querySelector('span').textContent=s.quoteBy||'';q.hidden=false}
 }).catch(()=>{});

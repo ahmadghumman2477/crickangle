@@ -29,6 +29,8 @@ async function load(q){try{return(await(await fetch('/api/news'+(q?'?q='+encodeU
     const marked=items.filter(i=>i.feat&&!used.has(i.id));
     fill(feat,take(marked.length?marked:items,4),card);
     fill(lat,take(items,8),row);
+    const tr=qs('#trend'),rest=take(items,4);
+    if(tr&&rest.length){tr.innerHTML=rest.map((i,n)=>`<a href="/story/${i.id}"><b>${n+1}</b><span>${esc(i.title)}<small>${esc(i.category)} • ${when(i)}</small></span></a>`).join('');tr.parentElement.hidden=false}
     const td=qs('#td-news'),fresh=items.filter(i=>Date.now()-i.at<36*36e5).slice(0,6);
     if(td&&fresh.length){td.innerHTML=fresh.map(i=>`<a href="/story/${i.id}">${esc(i.title)} <small>${when(i)}</small></a>`).join('');td.hidden=false;qs('#today').hidden=false}
   }

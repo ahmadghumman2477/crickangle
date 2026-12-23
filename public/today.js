@@ -7,6 +7,7 @@ const FACTS=['A cricket pitch is 22 yards long, the same length as the old surve
   const now=new Date(),md=String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   const exact=DAYS.filter(d=>d[0]===md),show=exact.length?exact:[DAYS.find(d=>d[0]>md)||DAYS[0]];
   const nice=k=>new Date(2024,+k.slice(0,2)-1,+k.slice(3)).toLocaleDateString('en-GB',{day:'numeric',month:'long'});
-  otd.innerHTML=`<small class="qt">${exact.length?'On this day':'Coming up'}</small>`+show.map(d=>`<h3>${nice(d[0])}, ${d[1]}</h3><p>${d[2]}</p>`).join('');
-  fact.innerHTML=`<small class="qt">Fact of the day</small><p>${FACTS[Math.floor((now-now.getTimezoneOffset()*6e4)/864e5)%FACTS.length]}</p>`;
+  const start=DAYS.findIndex(d=>d[0]>md),next=[1,2].map((_,n)=>DAYS[((start<0?0:start)+n)%DAYS.length]);
+  otd.innerHTML=`<h4>${exact.length?'On this day':'Coming up'}</h4>`+show.map(d=>`<div class="date"><b>${+d[0].slice(3)}</b><span>${nice(d[0]).split(' ')[1]} ${d[1]}</span></div><p>${d[2]}</p>`).join('')+'<ul>'+next.map(d=>`<li><b>${nice(d[0])}</b> ${d[2]}</li>`).join('')+'</ul>';
+  fact.innerHTML=`<h4>Fact of the day</h4><p>${FACTS[Math.floor((now-now.getTimezoneOffset()*6e4)/864e5)%FACTS.length]}</p>`;
 })();

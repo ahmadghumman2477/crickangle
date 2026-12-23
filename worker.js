@@ -80,6 +80,14 @@ async function site(request,env){
   for(const [k,n] of Object.entries(limits))if(b[k]!==undefined)next[k]=String(b[k]).trim().slice(0,n);
   if(next.link&&!/^(https:\/\/|\/(?!\/))/.test(next.link))return json({error:'The link must start with https:// or /'},400);
   if(typeof b.hide==='string'){const h=new Set(next.hidden||[]);b.show?h.delete(b.hide):h.add(b.hide.slice(0,200));next.hidden=[...h].slice(-100)}
+  if(b.player!==undefined){
+    const pl=b.player||{},cut=(k,n)=>String(pl[k]||'').trim().slice(0,n),img=typeof pl.image==='string'&&pl.image.startsWith('data:image/jpeg;base64,')?pl.image.slice(23):null;
+    if(img&&img.length>2e6)return json({error:'Photo is too large'},400);
+    if(!cut('name',60)){delete next.player;await env.CACHE.delete('img:player')}
+    else{const same=saved.player&&saved.player.name===cut('name',60);
+      next.player={name:cut('name',60),team:cut('team',60),note:cut('note',400),credit:cut('credit',80),img:!!img||!!(same&&saved.player.img),v:img?Date.now():(saved.player?.v||0)};
+      if(img)await env.CACHE.put('img:player',img);else if(!same)await env.CACHE.delete('img:player');}
+  }
   await env.CACHE.put('site:settings',JSON.stringify(next));
   return json({ok:true});
 }
@@ -146,22 +154,22 @@ async function news(request,env,url){
 
 const NAT=/^(afghanistan|australia|bangladesh|england|india|ireland|new zealand|pakistan|south africa|sri lanka|west indies|zimbabwe|united states( of america)?|usa|namibia|nepal|netherlands|scotland|oman|canada|uganda|kenya|hong kong|united arab emirates|uae|papua new guinea|italy)$/i;
 const isIntl=m=>!/premier league|super league|big bash|t20 league|league t20|\b(ipl|psl|bbl|bpl|cpl|lpl|mlc)\b/i.test(m.name)&&(/\bicc\b|world cup|asia cup|tour of|tri[- ]?series/i.test(m.name)||(m.teams||[]).every(t=>NAT.test(t.trim())));
+async function openMatches(request,env){
+  const d=await(await allMatches(new Request(new URL('/api/all',request.url)),env)).json();
+  return (d.data||[]).filter(m=>!m.matchStarted&&!m.matchEnded&&!m.hidden&&startOf(m)>Date.now()&&m.teams&&m.teams.length===2&&!m.teams.some(t=>/^tbc$/i.test(t))&&isIntl(m));
+}
 async function predict(request,env){
   if(request.method==='POST'){
     const {id,pick}=await request.json().catch(()=>({}));
-    if(!/^[0-9a-f-]{36}$/i.test(id||'')||![0,1].includes(pick))return json({error:'bad request'},400);
-    const up=await env.CACHE.get('v2:matches','json'),m=up&&up.data.find(x=>x.id===id);
-    if(!m||m.matchStarted)return json({error:'Voting is closed for this match'},400);
+    if(!/^[\w-]{5,200}$/.test(id||'')||![0,1].includes(pick))return json({error:'bad request'},400);
+    if(!(await openMatches(request,env)).some(m=>m.id===id))return json({error:'Voting is closed for this match'},400);
     const ip=request.headers.get('cf-connecting-ip')||'',h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip+id)))].slice(0,8).map(b=>b.toString(16)).join('');
     const c=(await env.CACHE.get('pred:'+id,'json'))||[0,0];
     if(!await env.CACHE.get('pv:'+id+':'+h)){c[pick]++;await env.CACHE.put('pred:'+id,JSON.stringify(c),{expirationTtl:5184000});await env.CACHE.put('pv:'+id+':'+h,'1',{expirationTtl:5184000})}
     return json({counts:c});
   }
-  await onRequestGet({request,env,params:{type:'upcoming'}});
-  const up=await env.CACHE.get('v2:matches','json');
-  const t=m=>Date.parse((m.dateTimeGMT||'')+'Z')||0;
-  const list=((up&&up.data)||[]).filter(m=>!m.matchStarted&&m.teams&&m.teams.length===2&&!/tbc/i.test(m.teams.join())&&isIntl(m)).sort((a,b)=>t(a)-t(b)).slice(0,10);
-  const items=await Promise.all(list.map(async m=>({id:m.id,name:m.name,teams:m.teams,teamInfo:m.teamInfo,dateTimeGMT:m.dateTimeGMT,venue:m.venue,counts:(await env.CACHE.get('pred:'+m.id,'json'))||[0,0]})));
+  const list=(await openMatches(request,env)).sort((a,b)=>startOf(a)-startOf(b)).slice(0,10);
+  const items=await Promise.all(list.map(async m=>({id:m.id,name:m.name,teams:m.teams,teamInfo:m.teamInfo,dateTimeGMT:new Date(startOf(m)).toISOString(),venue:m.venue,counts:(await env.CACHE.get('pred:'+m.id,'json'))||[0,0]})));
   return json({items});
 }
 
