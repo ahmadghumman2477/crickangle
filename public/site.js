@@ -5,3 +5,5 @@ let qt;$('#q').oninput=e=>{clearTimeout(qt);const v=e.target.value.trim(),h=$('#
 $$('#dots button').forEach((b,i,all)=>b.onclick=()=>{$$('.slide').forEach((s,j)=>s.hidden=i!==j);all.forEach(x=>x.className=x===b?'on':'')});
 $$('[data-r]').forEach(b=>b.onclick=()=>{$$('[data-r]').forEach(x=>x.className=x.dataset.r===b.dataset.r?'on':'');$$('#fmt').forEach(f=>f.textContent=b.dataset.r)});
 $('#sub')?.addEventListener('submit',e=>{e.preventDefault();$('#msg').textContent=e.target.querySelector('input').checkValidity()&&e.target.querySelector('input').value?'Email looks good. Signup is not connected yet, so nothing was saved.':'Please enter a valid email address.'});
+
+fetch('/api/site').then(r=>r.ok?r.json():null).then(s=>{if(!s||!s.breaking)return;const bar=document.createElement(s.link?'a':'div');bar.className='breaking';if(s.link)bar.href=s.link;const tag=document.createElement('b');tag.textContent='Breaking';bar.append(tag,' '+s.breaking);document.querySelector('header').after(bar)}).catch(()=>{});

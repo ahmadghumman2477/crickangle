@@ -36,7 +36,7 @@ async function show(){
     else if(tab==='series')h=`<h2>${e(d.info?.name)}</h2>`+(d.matchList||[]).map(m=>card(m)).join('');
     else if(tab==='card')h=`<h2>${e(d.name)}</h2><p>${e(d.status)}</p>`+(d.scorecard||[]).map(i=>`<h3>${e(i.inning)}</h3>`+table(['Batter','R','B','4s','6s'],(i.batting||[]).map(b=>[b.batsman?.name,b.r,b.b,b['4s'],b['6s']]))+table(['Bowler','O','M','R','W'],(i.bowling||[]).map(b=>[b.bowler?.name,b.o,b.m,b.r,b.w]))).join('');
     else{list=d.filter(m=>tab==='live'?isLive(m):tab==='results'?!!m.matchEnded:isUpcoming(m)).sort((x,y)=>tab==='upcoming'?time(x)-time(y)||num(x)-num(y):imp(y)-imp(x)||time(y)-time(x)||num(y)-num(x));draw=m=>card(m,tab==='live');h='<div id="list"></div>';}
-    out.innerHTML=(h||'<p>Nothing to show right now.</p>')+`<p><small>Data checked ${new Date(j.at).toLocaleTimeString()}${j.stale?' (older saved data)':''}</small></p>`;
+    out.innerHTML=(h||'<p>Nothing to show right now.</p>')+`<p><small>Data checked ${new Date(j.at||Date.now()).toLocaleTimeString()}${j.stale?' (older saved data)':''}</small></p>`;
     if(list)filtered(list,draw);
   }catch{out.innerHTML='<p>Scores are unavailable right now. The free daily limit may be used up. Please try again later.</p>';}
 }

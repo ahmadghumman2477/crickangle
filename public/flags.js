@@ -6,8 +6,20 @@ function flag(name){
 function flags(m){const ti=m.teamInfo||[];return (m.teams||[]).map(n=>{const t=ti.find(x=>x.name===n),h=flag(n);return h||(t&&t.img?`<img class="fl" src="${t.img}" alt="" width="24" height="18" loading="lazy" onerror="this.remove()">`:'')}).join('')}
 
 const _mt=m=>Date.parse((m.dateTimeGMT||m.date||'')+(/Z$/.test(m.dateTimeGMT||'')?'':'Z'))||0;
-function isLive(m){if(m.matchEnded)return false;if(m.matchStarted)return true;const s=m.status||'';return !!s&&!/start|not started|yet to|tbc|abandon|postpone|cancel|schedule/i.test(s)&&_mt(m)<=Date.now()+36e5}
-const isUpcoming=m=>!m.matchEnded&&!isLive(m);
+// How long a match can honestly stay "live" after its start time
+function _maxLive(m){const n=(m.name||''),h=36e5,type=String(m.matchType||'').toLowerCase();
+  if(type==='t20'||/\bt20|\bt10|premier league|super league|big bash/i.test(n))return 8*h;
+  if(type==='odi'||/\bodi\b|vijay hazare|one[- ]day/i.test(n))return 14*h;
+  if(type==='test'||/\btest\b|first[- ]class|\b[345][- ]day|ranji|sheffield|county championship|plunket|quaid/i.test(n))return 132*h;
+  return 30*h}
+function isLive(m){
+  if(m.matchEnded)return false;
+  const t=_mt(m),now=Date.now();
+  if(t&&(t>now+18e5||now-t>_maxLive(m)))return false;
+  if((m.teams||[]).every(x=>/^tbc$/i.test(String(x).trim())))return false;
+  if(m.matchStarted)return true;
+  const s=m.status||'';return !!s&&!/start|not started|yet to|tbc|schedule/i.test(s)}
+const isUpcoming=m=>!m.matchEnded&&!m.matchStarted&&!isLive(m)&&_mt(m)>Date.now()-36e5;
 const _NAT=/^(afghanistan|australia|bangladesh|england|india|ireland|new zealand|pakistan|south africa|sri lanka|west indies|zimbabwe|usa|united states( of america)?|namibia|nepal|netherlands|scotland|oman|canada|uganda|kenya|hong kong|uae|united arab emirates|papua new guinea|italy)$/i;
 function imp(m){const n=m.name||'',t=m.teams||[];if(/softball/i.test(n))return 0;const women=/women|u19|under[- ]?19/i.test(n),nat=t.length>1&&t.every(x=>_NAT.test(String(x).trim()));
   if(!women&&(nat||/\bicc\b|world cup|tour of|tri[- ]?series|asia cup|champions trophy/i.test(n)))return 4;
