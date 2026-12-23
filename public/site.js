@@ -1,9 +1,13 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-$('#menu').onclick=e=>e.target.setAttribute('aria-expanded',$('header nav').classList.toggle('open'));
-$$('header nav a').forEach(a=>a.addEventListener('click',()=>{$('header nav').classList.remove('open');$$('details').forEach(d=>d.open=false)}));
-let qt;$('#q').oninput=e=>{clearTimeout(qt);const v=e.target.value.trim(),h=$('#hits');qt=setTimeout(async()=>{if(!v){h.innerHTML='';return}try{const r=await(await fetch('/api/news?q='+encodeURIComponent(v))).json();h.innerHTML=r.items.slice(0,6).map(s=>`<p><a href="/story/${s.id}">${s.title.replace(/[<>&]/g,'')}</a></p>`).join('')||'No stories found'}catch{h.textContent='Search unavailable'}},250)};
-$$('#dots button').forEach((b,i,all)=>b.onclick=()=>{$$('.slide').forEach((s,j)=>s.hidden=i!==j);all.forEach(x=>x.className=x===b?'on':'')});
-$$('[data-r]').forEach(b=>b.onclick=()=>{$$('[data-r]').forEach(x=>x.className=x.dataset.r===b.dataset.r?'on':'');$$('#fmt').forEach(f=>f.textContent=b.dataset.r)});
-$('#sub')?.addEventListener('submit',e=>{e.preventDefault();$('#msg').textContent=e.target.querySelector('input').checkValidity()&&e.target.querySelector('input').value?'Email looks good. Signup is not connected yet, so nothing was saved.':'Please enter a valid email address.'});
-
-fetch('/api/site').then(r=>r.ok?r.json():null).then(s=>{if(!s||!s.breaking)return;const bar=document.createElement(s.link?'a':'div');bar.className='breaking';if(s.link)bar.href=s.link;const tag=document.createElement('b');tag.textContent='Breaking';bar.append(tag,' '+s.breaking);document.querySelector('header').after(bar)}).catch(()=>{});
+$('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('header nav').classList.toggle('open'));
+$$('header details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)$$('header details').forEach(x=>{if(x!==d)x.open=false})}));
+document.addEventListener('click',e=>{if(!e.target.closest('header details')||e.target.closest('header details a'))$$('header details').forEach(d=>d.open=false);
+  const c=e.target.closest('[data-copy]');if(c){navigator.clipboard.writeText(location.href);c.textContent='Link copied'}});
+$$('header nav>a').forEach(a=>{if(a.pathname===location.pathname)a.className='on'});
+$('#theme').onclick=()=>{const d=document.documentElement,t=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=t;try{localStorage.setItem('theme',t)}catch{}};
+let qt;$('#q').oninput=e=>{clearTimeout(qt);const v=e.target.value.trim(),h=$('#hits');qt=setTimeout(async()=>{if(!v){h.innerHTML='';return}try{const r=await(await fetch('/api/news?q='+encodeURIComponent(v))).json();h.innerHTML=r.items.slice(0,6).map(s=>`<p><a href="/story/${s.id}">${s.title.replace(/[<>&]/g,'')}</a></p>`).join('')||'<p>No stories found</p>'}catch{h.textContent='Search unavailable'}},250)};
+fetch('/api/site').then(r=>r.ok?r.json():null).then(s=>{if(!s)return;
+  if(s.breaking){const bar=document.createElement(s.link?'a':'div');bar.className='breaking';if(s.link)bar.href=s.link;const tag=document.createElement('b');tag.textContent='Breaking';bar.append(tag,' '+s.breaking);$('header').after(bar)}
+  const n=$('#num');if(n&&s.number){n.querySelector('.big').textContent=s.number;n.querySelector('p').textContent=s.numberText||''}
+  const q=$('#quote');if(q&&s.quote){q.querySelector('p').textContent='“'+s.quote+'”';q.querySelector('span').textContent=s.quoteBy||'';q.hidden=false}
+}).catch(()=>{});

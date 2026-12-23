@@ -75,9 +75,12 @@ async function site(request,env){
   if(request.method==='GET')return json(saved);
   if(request.method!=='POST')return json({error:'bad request'},405);
   if(!authed(request,env))return json({error:'no'},401);
-  const b=await request.json().catch(()=>({})),link=String(b.link||'').trim().slice(0,300);
-  if(link&&!/^(https:\/\/|\/(?!\/))/.test(link))return json({error:'The link must start with https:// or /'},400);
-  await env.CACHE.put('site:settings',JSON.stringify({breaking:String(b.breaking||'').trim().slice(0,160),link}));
+  const b=await request.json().catch(()=>({})),next={...saved};
+  const limits={breaking:160,link:300,number:12,numberText:160,quote:200,quoteBy:80};
+  for(const [k,n] of Object.entries(limits))if(b[k]!==undefined)next[k]=String(b[k]).trim().slice(0,n);
+  if(next.link&&!/^(https:\/\/|\/(?!\/))/.test(next.link))return json({error:'The link must start with https:// or /'},400);
+  if(typeof b.hide==='string'){const h=new Set(next.hidden||[]);b.show?h.delete(b.hide):h.add(b.hide.slice(0,200));next.hidden=[...h].slice(-100)}
+  await env.CACHE.put('site:settings',JSON.stringify(next));
   return json({ok:true});
 }
 async function news(request,env,url){
@@ -91,10 +94,14 @@ async function news(request,env,url){
   if(p.startsWith('/story/')){
     const stored=await env.CACHE.get('news:'+p.slice(7),'json'),a=stored&&isPublic(stored)?stored:null;
     const shell=await (await env.ASSETS.fetch(new URL('/about',url))).text();
-    const body=a?`<article><small>${esc(a.category)} · ${new Date(a.at).toLocaleDateString('en-GB',{dateStyle:'long'})}</small><h1>${esc(a.title)}</h1>${a.img?`<img src="/api/img/${a.id}" alt="${esc(a.title)}" style="max-width:100%;border-radius:8px">${a.credit?`<small>Photo: ${esc(a.credit)}</small>`:''}`:''}${a.body.split(/\n\s*\n/).map(x=>`<p>${esc(x)}</p>`).join('')}<aside class="disc"><b>Disclaimer:</b> Pictures are used for illustration and editorial purposes only, and all rights belong to their respective owners. Information is gathered from publicly available sources, including the internet, and may change after publication. Found a mistake or want an image removed? Email <a href="mailto:contact@crickangle.com">contact@crickangle.com</a>. See our <a href="/disclaimer">Disclaimer</a> and <a href="/editorial-policy">Editorial Policy</a>.</aside></article>`:'<article><h1>Story not found</h1><p><a href="/news">Back to news</a></p></article>';
+    const more=a?(await readIndex(env)).filter(i=>isPublic(i)&&i.id!==a.id).sort((x,y)=>(y.category===a.category)-(x.category===a.category)||y.at-x.at).slice(0,3):[];
+    const link=encodeURIComponent(url.origin+p),text=a?encodeURIComponent(a.title):'';
+    const share=`<div class="share"><a href="https://wa.me/?text=${text}%20${link}" target="_blank" rel="noopener">WhatsApp</a><a href="https://x.com/intent/post?text=${text}&url=${link}" target="_blank" rel="noopener">Share on X</a><a href="https://www.facebook.com/sharer/sharer.php?u=${link}" target="_blank" rel="noopener">Facebook</a><button type="button" data-copy>Copy link</button></div>`;
+    const related=more.length?`<h2>More stories</h2><div class="grid">${more.map(i=>`<a class="card" href="/story/${i.id}"><div class="ph"${i.img?` style="--img:url(/api/img/${i.id})"`:''}><small>${esc(i.category)}</small></div><h3>${esc(i.title)}</h3></a>`).join('')}</div>`:'';
+    const body=a?`<article><h1>${esc(a.title)}</h1><p><small><span class="tag">${esc(a.category)}</span> ${a.author?'By '+esc(a.author)+' · ':''}${new Date(a.at).toLocaleDateString('en-GB',{dateStyle:'long'})} · ${Math.max(1,Math.round(a.body.split(/\s+/).length/220))} min read</small></p>${share}${a.img?`<img src="/api/img/${a.id}" alt="${esc(a.title)}" style="max-width:100%;border-radius:8px">${a.credit?`<small>Photo: ${esc(a.credit)}</small>`:''}`:''}${a.body.split(/\n\s*\n/).map(x=>`<p>${esc(x)}</p>`).join('')}<aside class="disc"><b>Disclaimer:</b> Pictures are used for illustration and editorial purposes only, and all rights belong to their respective owners. Information is gathered from publicly available sources, including the internet, and may change after publication. Found a mistake or want an image removed? Email <a href="mailto:contact@crickangle.com">contact@crickangle.com</a>. See our <a href="/disclaimer">Disclaimer</a> and <a href="/editorial-policy">Editorial Policy</a>.</aside>${share}${related}</article>`:'<article><h1>Story not found</h1><p><a href="/news">Back to news</a></p></article>';
     const page=shell.replace(/<main class="w">[\s\S]*<\/main>/,()=>`<main class="w">${body}</main>`).replace(/<title>.*?<\/title>/,()=>`<title>${esc(a?a.title:'Not found')} | CrickAngle</title>`).replace(/<meta name="description" content="[^"]*">/,()=>`<meta name="description" content="${esc(a?a.summary:'')}">`).replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${esc(a?a.title:'Not found')}">`).replace(/<meta property="og:description" content="[^"]*">/,()=>`<meta property="og:description" content="${esc(a?a.summary:'')}">`).replace('https://crickangle.com/og.png',()=>a&&a.img?url.origin+'/api/img/'+a.id:'https://crickangle.com/og.png');
-    const share=page.replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${esc(a?a.title:'Not found')}">`).replace(/<meta property="og:description" content="[^"]*">/,()=>`<meta property="og:description" content="${esc(a?a.summary:'')}">`).replace('https://crickangle.com/og.png',()=>a&&a.img?url.origin+'/api/img/'+a.id:'https://crickangle.com/og.png');
-    return new Response(share,{status:a?200:404,headers:{'content-type':'text/html;charset=utf-8'}});
+    const tagged=page.replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${esc(a?a.title:'Not found')}">`).replace(/<meta property="og:description" content="[^"]*">/,()=>`<meta property="og:description" content="${esc(a?a.summary:'')}">`).replace('https://crickangle.com/og.png',()=>a&&a.img?url.origin+'/api/img/'+a.id:'https://crickangle.com/og.png');
+    return new Response(tagged,{status:a?200:404,headers:{'content-type':'text/html;charset=utf-8'}});
   }
   if(m==='GET'&&url.searchParams.get('id')){
     if(!authed(request,env))return json({error:'no'},401);
@@ -111,7 +118,7 @@ async function news(request,env,url){
     if(!b.title||!b.body||!b.summary)return json({error:'Headline, summary and story are required'},400);
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,4),when=goLive(b.publishAt,Date.now()),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:when,draft:!!b.draft,img:!!img,hero:!!b.hero,feat:!!b.feat,fx:num(b.fx),fy:num(b.fy),credit:String(b.credit||'').slice(0,80)};
+    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:when,draft:!!b.draft,img:!!img,hero:!!b.hero,feat:!!b.feat,fx:num(b.fx),fy:num(b.fy),credit:String(b.credit||'').slice(0,80),author:String(b.author||'').slice(0,60)};
     await env.CACHE.put('news:'+id,JSON.stringify({...item,body:String(b.body).slice(0,30000)}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify([item,...await readIndex(env)].sort((x,y)=>y.at-x.at)));
@@ -122,7 +129,7 @@ async function news(request,env,url){
     if(!old)return json({error:'not found'},404);
     const b=await request.json(),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:goLive(b.publishAt,(b.draft===false&&old.draft)||(b.publishAt===''&&old.at>Date.now())?Date.now():old.at),draft:b.draft!==undefined?!!b.draft:!!old.draft,img:old.img||!!img,hero:!!b.hero,feat:b.feat!==undefined?!!b.feat:old.feat,fx:b.fx!=null?num(b.fx):old.fx,fy:b.fy!=null?num(b.fy):old.fy,credit:b.credit!=null?String(b.credit).slice(0,80):old.credit};
+    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:goLive(b.publishAt,(b.draft===false&&old.draft)||(b.publishAt===''&&old.at>Date.now())?Date.now():old.at),draft:b.draft!==undefined?!!b.draft:!!old.draft,img:old.img||!!img,hero:!!b.hero,feat:b.feat!==undefined?!!b.feat:old.feat,fx:b.fx!=null?num(b.fx):old.fx,fy:b.fy!=null?num(b.fy):old.fy,credit:b.credit!=null?String(b.credit).slice(0,80):old.credit,author:b.author!=null?String(b.author).slice(0,60):old.author};
     await env.CACHE.put('news:'+id,JSON.stringify({...meta,body:b.body!=null?String(b.body).slice(0,30000):old.body}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify((await readIndex(env)).map(i=>i.id===id?meta:i).sort((x,y)=>y.at-x.at)));
@@ -347,7 +354,9 @@ export function mergeMatches(main,extra){
 async function allMatches(request,env){
   const get=async t=>{try{return await(await onRequestGet({request:new Request(new URL('/api/'+t,request.url)),env,params:{type:t}})).json()}catch{return{}}};
   const [a,b,s]=await Promise.all([get('live'),get('upcoming'),ssMatches(env)]);
-  return json({data:mergeMatches([...(a.data||[]),...(b.data||[])],s),at:a.at||Date.now(),stale:!!a.stale});
+  const hidden=new Set(((await env.CACHE.get('site:settings','json'))||{}).hidden||[]),admin=authed(request,env);
+  const data=mergeMatches([...(a.data||[]),...(b.data||[])],s).filter(m=>admin||!hidden.has(m.id)).map(m=>hidden.has(m.id)?{...m,hidden:true}:m);
+  return json({data,at:a.at||Date.now(),stale:!!a.stale});
 }
 async function ipHash(request){const ip=request.headers.get('cf-connecting-ip')||'';return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bf'+ip)))].slice(0,8).map(x=>x.toString(16)).join('')}
 export default {

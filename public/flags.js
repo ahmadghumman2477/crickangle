@@ -15,7 +15,8 @@ function _maxLive(m){const n=(m.name||''),h=36e5,type=String(m.matchType||'').to
 function isLive(m){
   if(m.matchEnded)return false;
   const t=_mt(m),now=Date.now();
-  if(t&&(t>now+18e5||now-t>_maxLive(m)))return false;
+  // no start time means we cannot tell how old it is, so it is never shown as live
+  if(!t||t>now+18e5||now-t>_maxLive(m))return false;
   if((m.teams||[]).every(x=>/^tbc$/i.test(String(x).trim())))return false;
   if(m.matchStarted)return true;
   const s=m.status||'';return !!s&&!/start|not started|yet to|tbc|schedule/i.test(s)}

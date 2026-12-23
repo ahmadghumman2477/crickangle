@@ -1,6 +1,9 @@
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),qs=s=>document.querySelector(s);
 const pos=i=>(i.fx??50)+'% '+(i.fy??30)+'%';
-const card=i=>`<a class="card" href="/story/${i.id}"><div class="ph" style="${i.img?'--img:url(/api/img/'+i.id+');background-position:'+pos(i):''}"><small>${esc(i.category)}</small></div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><p><small>${new Date(i.at).toLocaleDateString([],{dateStyle:'medium'})}</small></p></a>`;
+const when=i=>{const h=Math.floor((Date.now()-i.at)/36e5);return h<1?'Just now':h<24?h+(h===1?' hr ago':' hrs ago'):new Date(i.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+const pic=i=>`<div class="ph" style="${i.img?'--img:url(/api/img/'+i.id+');background-position:'+pos(i):''}">`;
+const card=i=>`<a class="card" href="/story/${i.id}">${pic(i)}<small>${esc(i.category)}</small></div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><p><small>${when(i)}</small></p></a>`;
+const row=i=>`<a class="row" href="/story/${i.id}">${pic(i)}</div><div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><small>${esc(i.category)} • ${when(i)}${i.author?' • '+esc(i.author):''}</small></div></a>`;
 async function load(q){try{return(await(await fetch('/api/news'+(q?'?q='+encodeURIComponent(q):''))).json()).items}catch{return null}}
 (async()=>{
   const nl=qs('#nl'),feat=qs('#feat'),lat=qs('#lat'),hero=qs('.hero');
@@ -11,8 +14,7 @@ async function load(q){try{return(await(await fetch('/api/news'+(q?'?q='+encodeU
   const used=new Set(),take=(list,n)=>{const r=list.filter(i=>!used.has(i.id)).slice(0,n);r.forEach(i=>used.add(i.id));return r};
   const flagged=items.filter(i=>i.hero),hs=take(flagged.length?flagged:items,flagged.length?5:3);
   if(hero&&items.length){
-    const box=hero.querySelector('.w>div'),D=4000;
-    hero.style.setProperty('--img','none');
+    const box=hero.querySelector('.w'),D=4000;
     let hp=hero.querySelector('.hp');if(!hp){hp=document.createElement('div');hp.className='hp';hero.prepend(hp)}
     box.innerHTML=hs.map((i,k)=>`<div class="slide"${k?' hidden':''}><small>${esc(i.category)}</small><h1>${esc(i.title)}</h1><p>${esc(i.summary)}</p><a class="btn" href="/story/${i.id}">Read full story</a></div>`).join('')+'<div id="bars">'+hs.map((_,k)=>`<button aria-label="Story ${k+1}"><i></i></button>`).join('')+'</div>';
     const sl=[...box.querySelectorAll('.slide')],bt=[...box.querySelectorAll('#bars button')];let k=0,tm;
@@ -23,16 +25,21 @@ async function load(q){try{return(await(await fetch('/api/news'+(q?'?q='+encodeU
     show(0);run();
   }
   if(items.length){
-    const fill=(el,list)=>{if(!el)return;el.closest('section').hidden=!list.length;el.innerHTML=list.map(card).join('')};
+    const fill=(el,list,draw)=>{if(!el)return;el.closest('section').hidden=!list.length;el.innerHTML=list.map(draw).join('')};
     const marked=items.filter(i=>i.feat&&!used.has(i.id));
-    fill(feat,take(marked.length?marked:items,4));
-    fill(lat,take(items,8));
+    fill(feat,take(marked.length?marked:items,4),card);
+    fill(lat,take(items,8),row);
+    const td=qs('#td-news'),fresh=items.filter(i=>Date.now()-i.at<36*36e5).slice(0,6);
+    if(td&&fresh.length){td.innerHTML=fresh.map(i=>`<a href="/story/${i.id}">${esc(i.title)} <small>${when(i)}</small></a>`).join('');td.hidden=false;qs('#today').hidden=false}
   }
   if(nl){
-    const lim=+nl.dataset.limit||999,show=l=>nl.innerHTML=l.slice(0,lim).map(card).join('')||'<p>No stories found.</p>';
-    if(items.length)show(items);
+    const params=new URLSearchParams(location.search),chips=qs('#cats');let cat='',found=items;
+    const show=()=>nl.innerHTML=found.filter(i=>!cat||i.category===cat).map(row).join('')||'<p>No stories found.</p>';
+    const cats=[...new Set(items.map(i=>i.category))];
+    const draw=()=>{chips.innerHTML=['',...cats].map((c,i)=>`<button data-i="${i}" class="${c===cat?'on':''}">${c?esc(c):'All'}</button>`).join('');chips.querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=['',...cats][b.dataset.i];draw();show()})};
+    draw();show();
     const q=qs('#nq');let t;
-    const q0=new URLSearchParams(location.search).get('q');if(q&&q0){q.value=q0;const r=await load(q0);if(r)show(r)}
-    if(q)q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const r=await load(q.value.trim());if(r)show(r)},250)};
+    const q0=params.get('q');if(q&&q0){q.value=q0;const r=await load(q0);if(r){found=r;show()}}
+    if(q)q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const r=await load(q.value.trim());if(r){found=r;show()}},250)};
   }
 })();
