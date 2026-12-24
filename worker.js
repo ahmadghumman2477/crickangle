@@ -1,4 +1,6 @@
 import { onRequestGet } from './functions/api/[type].js';
+import { page, today, PAGE_PATHS, SITEMAP } from './functions/pages.js';
+import { parsePlayers } from './functions/players.js';
 
 const WIKI={'men-test':["ICC_Men's_Test_Team_Rankings",0],'men-odi':["ICC_Men's_ODI_Team_Rankings",0],'men-t20i':["ICC_Men's_T20I_Team_Rankings",0],'women-odi':["ICC_Women's_ODI_and_T20I_Team_Rankings",0],'women-t20i':["ICC_Women's_ODI_and_T20I_Team_Rankings",1]};
 const clean=s=>s.replace(/<style[\s\S]*?<\/style>|<sup[\s\S]*?<\/sup>|<[^>]+>/g,' ').replace(/&nbsp;|&#160;/g,' ').replace(/&amp;/g,'&').replace(/&#?\w+;/g,'').replace(/\s+/g,' ').trim();
@@ -7,9 +9,9 @@ export function parseRankings(html,index){
   while((t=html.indexOf('<table',from))>-1){
     const end=html.indexOf('</table>',t);if(end<0)break;from=end+8;
     const rows=[...html.slice(t,end).matchAll(/<tr[\s\S]*?<\/tr>/g)].map(r=>[...r[0].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map(c=>clean(c[1])));
-    const head=rows[0]||[],ti=head.indexOf('Team'),mi=head.indexOf('Matches'),ri=head.indexOf('Rating');
+    const head=rows[0]||[],ti=head.indexOf('Team'),mi=head.indexOf('Matches'),ri=head.indexOf('Rating'),pi=head.indexOf('Points');
     if(ti<0||ri<0||mi<0)continue;
-    const teams=rows.slice(1).filter(r=>r[ri]&&/^\d+$/.test(r[ri].replace(/,/g,''))).map((r,i)=>({pos:i+1,team:r[ti],matches:r[mi],rating:r[ri]}));
+    const teams=rows.slice(1).filter(r=>r[ri]&&/^\d+$/.test(r[ri].replace(/,/g,''))).map((r,i)=>({pos:i+1,team:r[ti],matches:r[mi],points:pi<0?'':r[pi],rating:r[ri]}));
     if(teams.length<8)continue;
     const after=clean(html.slice(end,end+900)),m=after.match(/Source:.*?(\d{1,2} [A-Z][a-z]+ \d{4})/);
     out.push({teams,date:m?m[1]:null});
@@ -19,7 +21,7 @@ export function parseRankings(html,index){
 async function rankings(request,env){
   const f=new URL(request.url).searchParams.get('f'),src=WIKI[f];
   if(!src||!env.CACHE)return json({error:'bad request'},400);
-  const key='rank:'+f,saved=await env.CACHE.get(key,'json');
+  const key='rank2:'+f,saved=await env.CACHE.get(key,'json');
   if(saved&&Date.now()-saved.at<12*3600*1000)return json(saved);
   try{
     const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/html/'+encodeURIComponent(src[0]),{headers:{'user-agent':'CrickAngle/1.0 (contact@crickangle.com)'}});
@@ -31,6 +33,20 @@ async function rankings(request,env){
     return json(fresh);
   }catch{return saved?json({...saved,stale:true}):json({error:'unavailable'},503)}
 }
+const PLAYER_PAGES={men:"ICC_Men's_Player_Rankings",women:"ICC_Women's_Player_Rankings"};
+async function playerRankings(request,env){
+  const g=new URL(request.url).searchParams.get('g'),src=PLAYER_PAGES[g];
+  if(!src)return json({error:'bad request'},400);
+  const key='prank:'+g,saved=await env.CACHE.get(key,'json');
+  if(saved&&Date.now()-saved.at<12*3600*1000)return json(saved);
+  try{
+    const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/html/'+encodeURIComponent(src),{headers:{'user-agent':'CrickAngle/1.0 (contact@crickangle.com)'},signal:AbortSignal.timeout(10000)});
+    if(!r.ok)throw 0;
+    const fresh={at:Date.now(),...parsePlayers(await r.text())};
+    if(!Object.keys(fresh.tables).length)throw 0;
+    await env.CACHE.put(key,JSON.stringify(fresh));return json(fresh);
+  }catch{return saved?json({...saved,stale:true}):json({error:'unavailable'},503)}
+}
 const json=(b,s=200)=>new Response(JSON.stringify(b),{status:s,headers:{'content-type':'application/json','cache-control':'no-store'}});
 
 const APP = {
@@ -39,12 +55,15 @@ const APP = {
     const url = new URL(request.url), p = url.pathname;
     if (p === '/sitemap.xml') {
       const idx = (await env.CACHE.get('news:index', 'json')) || [];
-      const pg = ['', 'latest', 'fixtures', 'rankings', 'players', 'predictions', 'quiz', 'learn', 'about', 'contact', 'privacy', 'terms', 'editorial-policy', 'disclaimer'];
+      const pg = ['', 'latest', 'fixtures', 'rankings', 'players', 'predictions', 'quiz', 'learn', 'about', 'contact', 'privacy', 'terms', 'editorial-policy', 'disclaimer', ...SITEMAP];
       const urls = [...pg.map(x => url.origin + '/' + x), ...idx.filter(isPublic).map(i => url.origin + '/story/' + i.id)];
       return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => '<url><loc>' + u + '</loc></url>').join('') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
     }
     if (p === '/api/diag' || p === '/api/refresh') return feed(request, env, p);
     if (p === '/api/all') return allMatches(request, env);
+    if (p === '/api/today' && env.CACHE) return today(request, env);
+    if (p === '/api/player-rankings' && env.CACHE) return playerRankings(request, env);
+    if (PAGE_PATHS.test(p) && env.CACHE) return page(request, env, url);
     if (p === '/api/match') return manualMatch(request, env);
     if (p === '/api/tours' && env.CACHE) return tours(env);
     if (p === '/api/tour' && env.CACHE) return tour(request, env);
@@ -72,6 +91,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const authed=(r,env)=>!!env.ADMIN_PASSWORD&&r.headers.get('x-admin')===env.ADMIN_PASSWORD;
 const readIndex=async env=>(await env.CACHE.get('news:index','json'))||[];
 const isPublic=i=>!i.draft&&i.at<=Date.now();
+const readMins=t=>Math.max(1,Math.round(String(t||'').split(/\s+/).length/220));
+// Older stories were saved without a reading time: work it out once
+async function withReadTimes(env){
+  const idx=await readIndex(env),todo=idx.filter(i=>!i.read).slice(0,25);
+  if(!todo.length)return idx;
+  await Promise.all(todo.map(async i=>{const a=await env.CACHE.get('news:'+i.id,'json');i.read=readMins(a?.body)}));
+  await env.CACHE.put('news:index',JSON.stringify(idx));return idx;
+}
 const goLive=(v,fallback)=>{const t=Date.parse(v||'');return Number.isFinite(t)?t:fallback};
 async function site(request,env){
   const saved=(await env.CACHE.get('site:settings','json'))||{};
@@ -79,7 +106,7 @@ async function site(request,env){
   if(request.method!=='POST')return json({error:'bad request'},405);
   if(!authed(request,env))return json({error:'no'},401);
   const b=await request.json().catch(()=>({})),next={...saved};
-  const limits={breaking:160,link:300,number:12,numberText:160,quote:200,quoteBy:80,numberMore:1500,factText:220,factMore:1500,otdText:220,otdMore:1500};
+  const limits={breaking:160,link:300,number:12,numberText:160,quote:200,quoteBy:80,numberMore:6000,factText:220,factMore:6000,otdText:220,otdMore:6000,breakingStory:12000};
   for(const [k,n] of Object.entries(limits))if(b[k]!==undefined)next[k]=String(b[k]).trim().slice(0,n);
   if(next.link&&!/^(https:\/\/|\/(?!\/))/.test(next.link))return json({error:'The link must start with https:// or /'},400);
   if(typeof b.hide==='string'){const h=new Set(next.hidden||[]);b.show?h.delete(b.hide):h.add(b.hide.slice(0,200));next.hidden=[...h].slice(-100)}
@@ -91,9 +118,15 @@ async function site(request,env){
       next.player={name:cut('name',60),team:cut('team',60),note:cut('note',400),more:cut('more',2000),credit:cut('credit',80),img:!!img||!!(same&&saved.player.img),v:img?Date.now():(saved.player?.v||0)};
       if(img)await env.CACHE.put('img:player',img);else if(!same)await env.CACHE.delete('img:player');}
   }
+  if(b.page!==undefined){
+    const {slot,text}=b.page||{};
+    if(!/^[a-z0-9-]{1,40}$/.test(slot||''))return json({error:'bad request'},400);
+    next.pages={...next.pages};const t=String(text||'').trim().slice(0,8000);
+    if(t)next.pages[slot]=t;else delete next.pages[slot];
+  }
   if(b.photo!==undefined){
     const {slot,image}=b.photo||{};
-    if(!['wc','otd','learn','rank','pred','quiz','tours','quote'].includes(slot))return json({error:'bad request'},400);
+    if(!['wc','otd','learn','rank','pred','quiz','tours','quote'].includes(slot)&&!/^pg-[a-z0-9-]{1,40}$/.test(slot))return json({error:'bad request'},400);
     const data=typeof image==='string'&&image.startsWith('data:image/jpeg;base64,')?image.slice(23):null;
     if(data&&data.length>2e6)return json({error:'Photo is too large'},400);
     next.photos={...next.photos};
@@ -128,7 +161,7 @@ async function news(request,env,url){
   }
   if(m==='GET'){
     const q=(url.searchParams.get('q')||'').toLowerCase();
-    const admin=authed(request,env),items=(await readIndex(env)).filter(i=>admin||isPublic(i)).filter(i=>!q||(i.title+' '+i.summary+' '+i.category).toLowerCase().includes(q));
+    const admin=authed(request,env),items=(await withReadTimes(env)).filter(i=>admin||isPublic(i)).filter(i=>!q||(i.title+' '+i.summary+' '+i.category).toLowerCase().includes(q));
     return json({items});
   }
   if(!authed(request,env))return json({error:'no'},401);
@@ -137,7 +170,7 @@ async function news(request,env,url){
     if(!b.title||!b.body||!b.summary)return json({error:'Headline, summary and story are required'},400);
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,4),when=goLive(b.publishAt,Date.now()),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:when,draft:!!b.draft,img:!!img,hero:!!b.hero,feat:!!b.feat,fx:num(b.fx),fy:num(b.fy),credit:String(b.credit||'').slice(0,80),author:String(b.author||'').slice(0,60)};
+    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:when,draft:!!b.draft,img:!!img,hero:!!b.hero,feat:!!b.feat,fx:num(b.fx),fy:num(b.fy),credit:String(b.credit||'').slice(0,80),author:String(b.author||'').slice(0,60),read:readMins(b.body)};
     await env.CACHE.put('news:'+id,JSON.stringify({...item,body:String(b.body).slice(0,30000)}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify([item,...await readIndex(env)].sort((x,y)=>y.at-x.at)));
@@ -148,7 +181,7 @@ async function news(request,env,url){
     if(!old)return json({error:'not found'},404);
     const b=await request.json(),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:goLive(b.publishAt,(b.draft===false&&old.draft)||(b.publishAt===''&&old.at>Date.now())?Date.now():old.at),draft:b.draft!==undefined?!!b.draft:!!old.draft,img:old.img||!!img,hero:!!b.hero,feat:b.feat!==undefined?!!b.feat:old.feat,fx:b.fx!=null?num(b.fx):old.fx,fy:b.fy!=null?num(b.fy):old.fy,credit:b.credit!=null?String(b.credit).slice(0,80):old.credit,author:b.author!=null?String(b.author).slice(0,60):old.author};
+    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:goLive(b.publishAt,(b.draft===false&&old.draft)||(b.publishAt===''&&old.at>Date.now())?Date.now():old.at),draft:b.draft!==undefined?!!b.draft:!!old.draft,img:old.img||!!img,hero:!!b.hero,feat:b.feat!==undefined?!!b.feat:old.feat,fx:b.fx!=null?num(b.fx):old.fx,fy:b.fy!=null?num(b.fy):old.fy,credit:b.credit!=null?String(b.credit).slice(0,80):old.credit,author:b.author!=null?String(b.author).slice(0,60):old.author,read:readMins(b.body!=null?b.body:old.body)};
     await env.CACHE.put('news:'+id,JSON.stringify({...meta,body:b.body!=null?String(b.body).slice(0,30000):old.body}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify((await readIndex(env)).map(i=>i.id===id?meta:i).sort((x,y)=>y.at-x.at)));

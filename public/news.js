@@ -2,11 +2,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),qs=s=
 const pos=i=>(i.fx??50)+'% '+(i.fy??30)+'%';
 const when=i=>{const h=Math.floor((Date.now()-i.at)/36e5);return h<1?'Just now':h<24?h+(h===1?' hr ago':' hrs ago'):new Date(i.at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
 const pic=i=>`<div class="ph" style="${i.img?'--img:url(/api/img/'+i.id+');background-position:'+pos(i):''}">`;
-const card=i=>`<a class="card" href="/story/${i.id}">${pic(i)}<small>${esc(i.category)}</small></div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><p><small>${when(i)}</small></p></a>`;
-const row=i=>`<a class="row" href="/story/${i.id}">${pic(i)}</div><div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><small>${esc(i.category)} • ${when(i)}${i.author?' • '+esc(i.author):''}</small></div></a>`;
+const meta=i=>`${when(i)}${i.read?' · '+i.read+' min read':''}`;
+const card=i=>`<a class="card" href="/story/${i.id}">${pic(i)}<small>${esc(i.category)}</small></div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><p class="meta"><small>${meta(i)}</small></p></a>`;
+const row=i=>`<a class="row" href="/story/${i.id}">${pic(i)}</div><div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><small>${esc(i.category)} • ${meta(i)}${i.author?' • '+esc(i.author):''}</small><em class="rfs">Read full story ›</em></div></a>`;
 async function load(q){try{return(await(await fetch('/api/news'+(q?'?q='+encodeURIComponent(q):''))).json()).items}catch{return null}}
 (async()=>{
-  const nl=qs('#nl'),feat=qs('#feat'),lat=qs('#lat'),hero=qs('.hero');
+  const nl=qs('#nl'),nfeat=qs('#nfeat'),feat=qs('#feat'),lat=qs('#lat'),hero=qs('.hero');
   if(!(nl||feat||lat||hero))return;
   const all=await load();if(!all)return;
   const titles=new Set(),items=all.filter(i=>{const k=i.title.toLowerCase().replace(/[^a-z0-9]/g,'');return !titles.has(k)&&titles.add(k)});
@@ -31,18 +32,40 @@ async function load(q){try{return(await(await fetch('/api/news'+(q?'?q='+encodeU
   if(items.length){
     const fill=(el,list,draw)=>{if(!el)return;el.closest('section').hidden=!list.length;el.innerHTML=list.map(draw).join('')};
     const marked=items.filter(i=>i.feat&&!used.has(i.id));
-    fill(feat,take(marked.length?marked:items,5),card);
+    // Always one large story and four small ones when there are enough stories
+    const picks=take(marked,5);picks.push(...take(items,5-picks.length));
+    for(const i of [...marked,...items]){if(picks.length>=5)break;if(!picks.includes(i))picks.push(i)}
+    fill(feat,picks,card);
     if(feat)feat.dataset.n=feat.children.length;
     fill(lat,take(items,6),row);
   }
   if(nl){
-    const params=new URLSearchParams(location.search),chips=qs('#cats');let cat='',found=items;
-    const show=()=>nl.innerHTML=found.filter(i=>!cat||i.category===cat).map(row).join('')||'<p>No stories found.</p>';
+    const params=new URLSearchParams(location.search),chips=qs('#cats'),more=qs('#nmore'),title=qs('#ntitle'),q=qs('#nq');
+    let cat='',found=items,word='',shown=10;
     const cats=[...new Set(items.map(i=>i.category))];
-    const draw=()=>{chips.innerHTML=['',...cats].map((c,i)=>`<button data-i="${i}" class="${c===cat?'on':''}">${c?esc(c):'All'}</button>`).join('');chips.querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=['',...cats][b.dataset.i];draw();show()})};
+    const big=(i,cls)=>`<a class="${cls}" href="/story/${i.id}">${pic(i)}<small>${esc(i.category)}</small></div><div class="tx"><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><small>${meta(i)}</small>${cls==='lead-story'?'<span class="btn">Read full story</span>':''}</div></a>`;
+    const show=()=>{
+      const list=found.filter(i=>!cat||i.category===cat);
+      let top=[];
+      if(!word){
+        const first=list.find(i=>i.hero)||list.find(i=>i.feat)||list[0];
+        if(first)top=[first,...list.filter(i=>i!==first).sort((a,b)=>(!!b.feat)-(!!a.feat)).slice(0,2)];
+      }
+      const rest=list.filter(i=>!top.includes(i));
+      // No view counts are collected, so the side list is our own choice of stories, not a "trending" claim
+      const chosen=rest.filter(i=>i.feat||i.hero),side=(chosen.length?chosen:rest).slice(0,5),sideName=chosen.length?'Editor’s picks':'More to read';
+      nfeat.innerHTML=top.length?`<div class="nfeat" data-n="${top.length}" data-side="${side.length?1:0}">${big(top[0],'lead-story')}${top.length>1?`<div class="seconds">${top.slice(1).map(i=>big(i,'second')).join('')}</div>`:''}${side.length?`<aside class="picks"><h2>★ ${sideName}</h2><ol>${side.map(i=>`<li><a href="/story/${i.id}">${pic(i)}</div><span>${esc(i.title)}</span></a></li>`).join('')}</ol></aside>`:''}</div>`:'';
+      title.textContent=word?`Results for “${word}”`:cat?cat+' news':'Latest Cricket News';
+      nl.innerHTML=rest.slice(0,shown).map(card).join('')||`<p class="empty">${top.length?'No more stories here yet.':'No stories found.'}</p>`;
+      qs('#ngrid').hidden=!word&&top.length>0&&!rest.length;
+      more.hidden=rest.length<=shown;
+    };
+    const draw=()=>{chips.innerHTML=['',...cats].map((c,i)=>`<button type="button" data-i="${i}" class="${c===cat?'on':''}" aria-pressed="${c===cat}">${c?esc(c):'All News'}</button>`).join('');chips.querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=['',...cats][b.dataset.i];shown=10;draw();show()})};
+    more.onclick=()=>{shown+=10;show()};
     draw();show();
-    const q=qs('#nq');let t;
-    const q0=params.get('q');if(q&&q0){q.value=q0;const r=await load(q0);if(r){found=r;show()}}
-    if(q)q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const r=await load(q.value.trim());if(r){found=r;show()}},250)};
+    let t,ticket=0;
+    const search=async v=>{const mine=++ticket,r=v?await load(v):items;if(mine!==ticket||!r)return;word=v;found=r;shown=10;show()};
+    q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>search(q.value.trim()),250)};
+    const q0=params.get('q');if(q0){q.value=q0;search(q0)}
   }
 })();

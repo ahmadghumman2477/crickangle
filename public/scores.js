@@ -1,35 +1,86 @@
 const out=document.getElementById('out'),note=document.getElementById('note');
 const e=mEsc;
 const table=(h,rows)=>`<div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${e(x)}</td>`).join('')}</tr>`).join('')}</table></div>`;
-const bar=document.createElement('div');bar.className='chips';out.before(bar);
+const bar=document.getElementById('filters');
 const NATIONS=/^(afghanistan|australia|bangladesh|england|india|ireland|new zealand|pakistan|south africa|sri lanka|west indies|zimbabwe|united states( of america)?|usa|namibia|nepal|netherlands|scotland|oman|canada|uganda|kenya|hong kong|united arab emirates|uae|papua new guinea|italy)( women)?( under[- ]?19| u19| a)?( women)?$/i;
 const LEAGUE=/premier league|super league|big bash|t20 league|league t20|\bsa20\b|\bilt20\b|the hundred|super smash|major league|\b(ipl|psl|bbl|bpl|cpl|lpl|mlc)\b/i;
 const intl=x=>!LEAGUE.test(x.name)&&(/\bicc\b|world cup|asia cup|champions trophy|tour of|tri[- ]?(series|nation)/i.test(x.name)||(x.teams?.length&&x.teams.every(t=>NATIONS.test(t.trim()))));
 const women=x=>/women/i.test(x.name+(x.teams||[]).join());
-const FILTERS={All:()=>true,"Int'l":intl,T20:x=>x.matchType==='t20'||/t20/i.test(x.name),ODI:x=>x.matchType==='odi'||/\bodi\b/i.test(x.name),Test:x=>x.matchType==='test'||/\btest\b/i.test(x.name),Men:x=>!women(x),Women:women,Domestic:x=>!intl(x)&&!LEAGUE.test(x.name),Leagues:x=>LEAGUE.test(x.name)};
-let filter='All';
+// Three groups of filters that can be combined, for example T20 + Men + Leagues
+const GROUPS={
+  Format:{All:()=>true,T20:x=>x.matchType==='t20'||/t20/i.test(x.name),ODI:x=>x.matchType==='odi'||/\bodi\b/i.test(x.name),Test:x=>x.matchType==='test'||/\btest\b/i.test(x.name)},
+  Gender:{All:()=>true,Men:x=>!women(x),Women:women},
+  Competition:{All:()=>true,International:intl,Domestic:x=>!intl(x)&&!LEAGUE.test(x.name),Leagues:x=>LEAGUE.test(x.name)}
+};
+const picked={Format:'All',Gender:'All',Competition:'All'};
+const passes=m=>Object.entries(GROUPS).every(([g,o])=>o[picked[g]](m));
+const filtering=()=>Object.values(picked).some(v=>v!=='All');
 const params=new URLSearchParams(location.search),team=params.get('team'),only=params.get('series');
+function drawFilters(redraw){
+  bar.innerHTML=Object.entries(GROUPS).map(([g,o])=>`<div class="fg" role="group" aria-label="${g}"><span>${g}</span>${Object.keys(o).map(f=>`<button type="button" data-g="${g}" class="${picked[g]===f?'on':''}" aria-pressed="${picked[g]===f}">${f}</button>`).join('')}</div>`).join('')+(only?`<a class="btn" href="/fixtures${location.hash}">${e(only)} ✕</a>`:'');
+  bar.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{picked[b.dataset.g]=b.textContent;drawFilters(redraw);redraw()});
+}
+const zone=()=>{try{return new Intl.DateTimeFormat('en-GB',{timeZoneName:'short'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}catch{return 'your time'}};
+// Grouped by series, a few groups at a time
+function grouped(el,list,size=5){
+  const groups=new Map();
+  for(const m of list){const k=mParts(m).series;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m)}
+  let shown=size;const all=[...groups];
+  const draw=()=>{
+    el.innerHTML=all.slice(0,shown).map(([k,v])=>`<div class="series"><h3>${e(k)}</h3><div class="mgrid">${v.slice(0,12).map(matchCard).join('')}</div></div>`).join('')||`<p class="empty">No matches ${filtering()?'for these filters':'here'} right now.</p>`;
+    if(all.length>shown){el.insertAdjacentHTML('beforeend','<p class="center"><button type="button" class="more-btn">Load more</button></p>');el.querySelector('.more-btn').onclick=()=>{shown+=size;draw()}}
+  };draw();
+}
+function crr(m){
+  const s=(m.score||[]).at(-1);if(!s||!s.o)return '';
+  const o=Math.floor(s.o),balls=o*6+Math.round((s.o-o)*10);
+  return balls?'Current run rate '+(s.r*6/balls).toFixed(2):'';
+}
+function featured(m){
+  const live=isLive(m),p=mParts(m),sc=mScores(m),card='/fixtures#card='+encodeURIComponent(m.id);
+  const sched=p.series==='Other matches'?'':`/fixtures?series=${encodeURIComponent(p.series)}${/^[0-9a-f-]{36}$/i.test(m.series_id||'')?'&sid='+m.series_id:''}#schedule`;
+  return `<div class="feature"><article class="fmatch"><header><h2>${e(p.series==='Other matches'?'Featured match':p.series)}</h2>${sched?`<a href="${e(sched)}">View tournament ›</a>`:''}</header>
+<div class="fbody"><p class="fmeta"><span class="st ${live?'live':'up'}">${live?'Live':'Upcoming'}</span><span>${e([p.desc,m.venue].filter(Boolean).join(' • '))}</span></p>
+${(m.teams||[]).slice(0,2).map((n,i)=>`<div class="fteam"><span>${mBadge(m,n)}<b>${e(n)}</b></span><span class="fscore">${live?`<strong>${e(sc[i]?.r||'')}</strong>${sc[i]?.o?`<small>${e(sc[i].o)}</small>`:''}`:''}</span></div>`).join('')}
+<p class="fsit">${e(mStatus(m,live?'live':'up')||(live?'Match in progress':''))}${live&&crr(m)?`<span>${crr(m)}</span>`:''}</p>${live?'':`<p class="fwhen">${e(mWhen(m))} (${e(zone())})</p>`}
+<nav><a class="btn" href="${e(card)}">${live?'Scorecard':'Match info'}</a>${m.link?`<a href="${e(m.link)}" target="_blank" rel="noopener">Match centre</a>`:''}${sched?`<a href="${e(sched)}">Schedule</a>`:''}</nav></div></article>
+<a class="wc promo" href="/world-cup-2027" id="fpromo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a4 4 0 004 4M17 6h3v1a4 4 0 01-4 4M12 14v4M8 21h8M9 18h6"/></svg><small>ICC tournament</small><b>Men’s Cricket World Cup <i>2027</i></b><span>South Africa, Zimbabwe and Namibia · 2 October to 21 November 2027</span><em>Learn more →</em></a></div>`;
+}
+const upCard=m=>{
+  const d=new Date(_mt(m)),p=mParts(m),fmt=String(m.matchType||(m.name.match(/T20I?|ODI|Test/i)||[''])[0]).toUpperCase();
+  return `<a class="upc" href="/fixtures#card=${encodeURIComponent(m.id)}"><time datetime="${d.toISOString()}"><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-GB',{month:'short'})}</span></time><div>${(m.teams||[]).slice(0,2).map(n=>`<p>${mBadge(m,n)}<b>${e(n)}</b></p>`).join('')}<small>${e([p.desc,p.series!=='Other matches'&&p.series,fmt].filter(Boolean).join(' • '))}</small>${m.venue?`<small>${e(m.venue)}</small>`:''}<small class="at">${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} ${e(zone())}</small></div></a>`;
+};
+function liveView(data){
+  const draw=()=>{
+    const list=data.filter(passes),live=list.filter(isLive).sort((a,b)=>imp(b)-imp(a)||_mt(b)-_mt(a)),next=list.filter(isUpcoming).filter(m=>imp(m)>0).sort((a,b)=>_mt(a)-_mt(b));
+    const star=live[0]||[...next].sort((a,b)=>imp(b)-imp(a)||_mt(a)-_mt(b))[0];
+    const soon=next.filter(m=>m!==star).slice(0,8),other=live.filter(m=>m!==star);
+    out.querySelector('#view').innerHTML=(star?featured(star):'')+(live.length?'':`<p class="empty">No match is live right now${filtering()?' for these filters':''}.${star?' The next big match is shown above.':''}</p>`)+
+      (soon.length?`<div class="sec"><h2>Upcoming matches</h2><a href="#schedule">View full schedule ›</a></div><div class="upgrid">${soon.map(upCard).join('')}</div>`:'')+
+      (other.length?'<div class="sec"><h2>More live matches</h2></div><div id="list"></div>':'');
+    if(other.length)grouped(out.querySelector('#list'),other);
+  };
+  drawFilters(draw);draw();
+}
 function drawList(list){
-  const render=()=>{
-    bar.innerHTML=Object.keys(FILTERS).map(f=>`<button class="${f===filter?'on':''}">${f}</button>`).join('')+(only?`<a class="btn" href="/fixtures${location.hash}">${e(only)} ✕</a>`:'');
-    bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.textContent;render()});
-    const groups=new Map();
-    for(const m of list.filter(FILTERS[filter])){const k=mParts(m).series;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m)}
-    document.getElementById('list').innerHTML=[...groups].map(([k,v])=>`<div class="series"><h3>${e(k)}</h3><div class="mgrid">${v.map(matchCard).join('')}</div></div>`).join('')||'<p>No matches in this group right now.</p>';
-  };render();
+  const render=()=>grouped(out.querySelector('#list'),list.filter(passes));
+  drawFilters(render);render();
 }
 const getJson=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch{return null}};
 const grid=l=>`<div class="mgrid">${l.map(matchCard).join('')}</div>`;
 const series=l=>`<div class="grid">${l.map(s=>`<a class="card" href="#series=${e(s.id)}"><h3>${e(s.name)}</h3><p>${e(s.startDate)} to ${e(s.endDate)}</p></a>`).join('')}</div>`;
+const tourCard=t=>`<a class="card tour" href="#tour=${encodeURIComponent(t.key)}"><small>${e(t.date)}${t.women?' · Women':''}</small><h3>${flag(t.away)}${e(t.away)} <i>tour of</i> ${flag(t.home)}${e(t.home)}</h3><p>${t.games.map(g=>`<span>${g.n} ${e(g.f)}${g.n>1?'s':''}${g.r?' <b>'+e(g.r)+'</b>':''}</span>`).join('')}</p></a>`;
 async function teamView(){
-  const [all,ev]=await Promise.all([getJson('/api/all'),getJson('/api/events')]),t=team.toLowerCase();
+  const [all,ev,tr]=await Promise.all([getJson('/api/all'),getJson('/api/events'),getJson('/api/tours')]),t=team.toLowerCase();
+  const visits=(tr?.items||[]).filter(x=>[x.home,x.away].some(n=>n.toLowerCase()===t)&&x.start>Date.now()-30*864e5);
   const mine=(all?.data||[]).filter(m=>(m.teams||[]).some(x=>[t,t+' women'].includes(x.toLowerCase())));
   const tours=(ev?.data||[]).filter(s=>new RegExp('\\b'+t+'\\b','i').test(s.name||''));
   const block=(title,l)=>l.length?`<div class="head"><h2>${title}</h2></div>${grid(l)}`:'';
   return `<div class="head"><h2>${e(team)}</h2><a href="/fixtures#schedule">All teams ›</a></div>`+
     block('Live',mine.filter(isLive))+block('Upcoming',mine.filter(isUpcoming).sort((x,y)=>_mt(x)-_mt(y)))+block('Recent results',mine.filter(m=>m.matchEnded).sort((x,y)=>_mt(y)-_mt(x)))+
-    (tours.length?`<div class="head"><h2>Series and tours</h2></div><p class="hint">Tap a series to see its full schedule.</p>${series(tours)}`:'')+
-    (mine.length||tours.length?'':`<p>Our free data feed has no ${e(team)} fixtures listed at the moment. <a href="/fixtures#events">Browse all series</a>.</p>`);
+    (visits.length?`<div class="head"><h2>International tours</h2></div><div class="grid">${visits.map(tourCard).join('')}</div>`:'')+
+    (tours.length?`<div class="head"><h2>Series</h2></div><p class="hint">Tap a series to see its full schedule.</p>${series(tours)}`:'')+
+    (mine.length||tours.length||visits.length?'':`<p>Our free data feed has no ${e(team)} fixtures listed at the moment. <a href="/fixtures#events">Browse all series</a>.</p>`);
 }
 async function seriesView(){
   const sid=params.get('sid')||'';
@@ -46,8 +97,7 @@ async function toursView(){
   if(!j?.items?.length)return '<p>The international tour list is unavailable right now. Please try again later.</p>';
   const months=new Map();
   for(const t of j.items){const k=new Date(t.start).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});if(!months.has(k))months.set(k,[]);months.get(k).push(t)}
-  const one=t=>`<a class="card tour" href="#tour=${encodeURIComponent(t.key)}"><small>${e(t.date)}${t.women?' · Women':''}</small><h3>${flag(t.away)}${e(t.away)} <i>tour of</i> ${flag(t.home)}${e(t.home)}</h3><p>${t.games.map(g=>`<span>${g.n} ${e(g.f)}${g.n>1?'s':''}${g.r?' <b>'+e(g.r)+'</b>':''}</span>`).join('')}</p></a>`;
-  return '<div class="head"><h2>International tours</h2></div>'+[...months].map(([k,v])=>`<div class="series"><h3>${e(k)}</h3><div class="grid">${v.map(one).join('')}</div></div>`).join('')+
+  return '<div class="head"><h2>International tours</h2></div>'+[...months].map(([k,v])=>`<div class="series"><h3>${e(k)}</h3><div class="grid">${v.map(tourCard).join('')}</div></div>`).join('')+
     '<p><small>Tap a tour to see its matches. The date shown is when the tour starts.</small></p>';
 }
 async function tourView(k){
@@ -68,13 +118,14 @@ async function cardView(id){
     (inns.length?inns.map(i=>`<h3>${e(i.inning)}</h3>`+table(['Batter','R','B','4s','6s'],(i.batting||[]).map(b=>[b.batsman?.name,b.r,b.b,b['4s'],b['6s']]))+table(['Bowler','O','M','R','W'],(i.bowling||[]).map(b=>[b.bowler?.name,b.o,b.m,b.r,b.w]))).join('')
     :`<p class="note">${m&&!m.matchStarted&&!m.matchEnded?'The scorecard appears here after the match starts.':'The full batting and bowling card is not available for this match. The latest score is shown above.'}</p>`);
 }
-async function show(){
+async function show(quiet){
   let [tab,...rest]=(location.hash.slice(1)||'live').split('='),id=rest.join('=')||undefined;
   if(tab==='upcoming')tab='schedule';
   const teamPage=team&&!['card','series'].includes(tab);
   document.querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===(tab==='tour'?'tours':tab)?'on':'');
   document.querySelector('.maintabs').hidden=!!teamPage;
-  note.hidden=tab!=='live'||teamPage||!!only;out.textContent='Loading…';bar.innerHTML='';
+  note.hidden=!!teamPage||!['live','schedule','results'].includes(tab);
+  if(quiet!==true){out.textContent='Loading…';bar.innerHTML=''}
   const here=location.hash,all=['live','schedule','results'].includes(tab);
   try{
     if(teamPage){out.innerHTML=await teamView();return}
@@ -85,17 +136,18 @@ async function show(){
     const res=await fetch(`/api/${all?'all':tab}${id?'?id='+encodeURIComponent(id):''}`),j=await res.json();
     if(here!==location.hash)return;
     if(!res.ok)throw 0;
-    const d=j.data;let h='',list;
-    if(tab==='events')h=series(d);
-    else if(tab==='series')h=`<h2>${e(d.info?.name)}</h2>`+grid(d.matchList||[]);
-    else{
-      list=d.filter(m=>tab==='live'?isLive(m):tab==='results'?!!m.matchEnded:isUpcoming(m)).filter(m=>!only||mParts(m).series===only)
-        .sort((x,y)=>tab==='schedule'?_mt(x)-_mt(y):imp(y)-imp(x)||_mt(y)-_mt(x));
-      h='<div id="list"></div>';
-    }
-    out.innerHTML=(h||'<p>Nothing to show right now.</p>')+`<p><small>Data checked ${new Date(j.at||Date.now()).toLocaleTimeString()}${j.stale?' (older saved data)':''}</small></p>`;
-    if(list)drawList(list);
-  }catch{out.innerHTML='<p>Scores are unavailable right now. The free daily limit may be used up. Please try again later.</p>';}
+    const d=j.data,checked=`<p class="checked"><small>Data checked ${new Date(j.at||Date.now()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}${j.stale?' (older saved data)':''}</small></p>`;
+    if(tab==='live'){out.innerHTML='<div id="view"></div>'+checked;liveView(d);return}
+    if(tab==='events'){out.innerHTML=(d.length?series(d):'<p class="empty">No series are listed right now.</p>')+checked;return}
+    if(tab==='series'){out.innerHTML=`<h2>${e(d.info?.name)}</h2>`+grid(d.matchList||[])+checked;return}
+    const list=d.filter(m=>tab==='results'?!!m.matchEnded:isUpcoming(m)).sort((x,y)=>tab==='schedule'?_mt(x)-_mt(y):_mt(y)-_mt(x)||imp(y)-imp(x));
+    out.innerHTML='<div id="list"></div>'+checked;
+    drawList(list);
+  }catch{if(quiet!==true)out.innerHTML='<p class="empty">Scores are unavailable right now. The free daily limit may be used up. Please try again later.</p>';}
 }
+const refresh=document.getElementById('refresh');
+refresh.onclick=async()=>{refresh.disabled=true;refresh.textContent='Refreshing…';await show(true);refresh.disabled=false;refresh.textContent='Refresh'};
+// The live tab updates itself; the server's saved copy keeps provider calls within limits
+setInterval(()=>{if(!document.hidden&&['','#live'].includes(location.hash)&&!team&&!only)show(true)},120000);
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(only||team)location.href='/fixtures#'+b.dataset.t;else location.hash=b.dataset.t});
-addEventListener('hashchange',show);show();
+addEventListener('hashchange',()=>show());show();
