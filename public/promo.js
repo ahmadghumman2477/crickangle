@@ -1,7 +1,7 @@
-(()=>{const box=document.getElementById('promo');if(!box)return;
-const L=[['Who wins the next match?','Pick your side and see what other fans think.','Make your pick','/predictions'],['Challenge yourself','Five cricket questions. How many can you get?','Take the quiz','/quiz'],['Cricket World Cup 2027','2 October to 21 November 2027.','See the World Cup page','/world-cup-2027'],['Race to the Test final','Points table and your team’s chances.','Open the championship','/world-test-championship'],['Who leads the rankings?','Teams and players in every format.','View rankings','/rankings'],['Today’s cricket stories','Catch up on the latest news.','Read the news','/latest'],['Look up a player','Career runs, wickets and averages.','Find player stats','/players'],['New to cricket?','Rules and fielding positions explained.','Start learning','/learn']];
-let n=0,hold=false;
-const show=i=>{n=(i+L.length)%L.length;const [t,d,a,u]=L[n];box.innerHTML=`<div><h2>${t}</h2><p>${d}</p></div><a class="btn" href="${u}">${a}</a><nav>${L.map((x,k)=>`<button type="button" aria-label="${x[0]}" data-i="${k}"${k===n?' aria-current="true"':''}></button>`).join('')}</nav>`};
-box.onclick=e=>{const b=e.target.closest('[data-i]');if(b)show(+b.dataset.i)};
-box.onmouseenter=box.onfocusin=()=>hold=true;box.onmouseleave=box.onfocusout=()=>hold=false;
-show(0);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>hold||show(n+1),6000)})();
+(()=>{const L=[['ICC tournament','Cricket World Cup','2027','2 October to 21 November','/world-cup-2027'],['Test cricket','Race to the final','2025–27','Can your team qualify?','/world-test-championship'],['Fan vote','Who wins next?','Vote','Pick your side','/predictions'],['Daily quiz','Challenge yourself','5 Qs','How many can you get?','/quiz'],['Rankings','Who is number one?','No. 1','Teams and players','/rankings']];
+if(sessionStorage.noPop)return;const b=document.createElement('aside');b.id='pop';document.body.append(b);let n=0,hold;
+b.onmouseenter=b.onfocusin=()=>hold=true;b.onmouseleave=b.onfocusout=()=>hold=false;
+b.onclick=e=>{if(e.target.closest('button')){sessionStorage.noPop=1;b.remove()}};
+const show=()=>{if(!b.isConnected)return;const [g,t,big,d,u]=L[n++%L.length];b.innerHTML=`<button aria-label="Close">×</button><a href="${u}"><span>${g}</span><strong>${t}</strong><u>${big}</u><p>${d}</p><em>Learn more</em></a>`;b.classList.add('on');
+const hide=()=>{if(hold)return setTimeout(hide,2000);b.classList.remove('on');setTimeout(show,20000)};setTimeout(hide,7000)};
+setTimeout(show,3000)})();

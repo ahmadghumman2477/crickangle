@@ -19,5 +19,18 @@ function calc(){const [p,g,l,w,d]=['cp','cg','cl','cw','cd'].map(i=>+$(i).value|
 function pick(){const n=$('ct').value,r=rows.find(x=>x.n===n);$('cp').value=r?r.pts:'';$('cg').value=r?r.p:'';$('cl').value=r?Math.max(0,TOTAL[n]-r.p):TOTAL[n];$('cw').value=0;$('cd').value=0;calc()}
 $('ct').innerHTML=Object.keys(TOTAL).map(n=>`<option>${n}</option>`).join('');$('ct').onchange=pick;document.querySelector('.calc').oninput=e=>{if(e.target.id!=='ct')calc()};pick();
 fetch('https://en.wikipedia.org/w/api.php?format=json&origin=*&action=parse&prop=text&redirects=1&page='+encodeURIComponent('2025–2027 World Test Championship')).then(r=>r.json()).then(j=>{rows=read(j.parse.text['*']);if(!rows)throw 0;
-  $('wt').innerHTML='<div class="scroll"><table class="stats"><tr><th>Team</th><th>Played</th><th>Won</th><th>Lost</th><th>Drawn</th><th>Points</th><th>PCT</th></tr>'+rows.map((r,i)=>`<tr${i<2?' class="q"':''}><td>${i+1}. ${r.n}</td>${[r.p,r.w,r.l,r.d,r.pts,r.pct].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')+'</table></div>';pick();
-}).catch(()=>{rows=[];$('wt').textContent='The points table cannot be loaded right now. You can still type the figures into the calculator below.'});
+  $('wt').innerHTML='<div class="scroll"><table class="stats"><tr><th>Team</th><th>Played</th><th>Won</th><th>Lost</th><th>Drawn</th><th>Points</th><th>PCT</th></tr>'+rows.map((r,i)=>`<tr${i<2?' class="q"':''}><td>${i+1}. ${r.n}</td>${[r.p,r.w,r.l,r.d,r.pts,r.pct].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')+'</table></div>';pick();race();
+series(j.parse.text['*']);
+}).catch(()=>{$('ws').textContent='The schedule cannot be loaded right now.';$('wq').textContent='The chart needs the points table.';rows=[];$('wt').textContent='The points table cannot be loaded right now. You can still type the figures into the calculator below.'});
+
+function race(){const cut=rows[1].pct;$('wq').innerHTML=rows.map((r,i)=>{const g=12*TOTAL[r.n],left=Math.max(0,TOTAL[r.n]-r.p),max=Math.min(100,100*(r.pts+12*left)/(12*(r.p+left)||g));
+const s=i<2?'In a final place now':max>cut?'Can still pass today’s 2nd place':'Below today’s 2nd place even with all wins';
+return `<div class="race"><b>${r.n}</b><span class="bar"><i style="width:${max}%"></i><em style="width:${r.pct}%"></em></span><small>${r.pct}% now, ${max.toFixed(1)}% possible, ${left} left. ${s}.</small></div>`}).join('')}
+function series(html){const names=Object.keys(TOTAL),list=[];
+for(const t of new DOMParser().parseFromString(html,'text/html').querySelectorAll('table'))for(const r of grid(t)){
+  const c=[...new Set(r.filter(Boolean))],teams=[...new Set(c.map(x=>names.find(n=>x.replace(/\s*\(.*\)/,'')===n)).filter(Boolean))];
+  if(teams.length!==2)continue;list.push({teams,c,done:c.some(x=>/^\d\s*[–—-]\s*\d(\s*\(.*\))?$/.test(x))})}
+const draw=()=>{const n=$('st').value,l=list.filter(x=>(!n||x.teams.includes(n))&&(!$('sr').checked||!x.done));
+  $('ws').innerHTML=l.length?l.map(x=>`<div class="ser"><b>${x.teams.join(' v ')}</b><span>${esc(x.c.filter(v=>!x.teams.includes(v)).join(' | '))}</span><em>${x.done?'Played':'To play'}</em></div>`).join(''):'No series to show here.'};
+if(!list.length){$('ws').textContent='The series list could not be read.';return}
+$('st').insertAdjacentHTML('beforeend',names.map(n=>`<option>${n}</option>`).join(''));$('st').value=new URLSearchParams(location.search).get('team')||'';$('st').onchange=$('sr').onchange=draw;draw()}
