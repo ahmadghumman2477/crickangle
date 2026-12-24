@@ -31,13 +31,32 @@ async function teamView(){
     (tours.length?`<div class="head"><h2>Series and tours</h2></div><p class="hint">Tap a series to see its full schedule.</p>${series(tours)}`:'')+
     (mine.length||tours.length?'':`<p>Our free data feed has no ${e(team)} fixtures listed at the moment. <a href="/fixtures#events">Browse all series</a>.</p>`);
 }
+async function seriesView(){
+  const sid=params.get('sid')||'';
+  const [all,full]=await Promise.all([getJson('/api/all'),/^[0-9a-f-]{36}$/i.test(sid)?getJson('/api/series?id='+sid):null]);
+  const byId=new Map((full?.data?.matchList||[]).map(m=>[m.id,{...m,series_id:sid}]));
+  for(const m of all?.data||[])if(byId.has(m.id)||mParts(m).series===only)byId.set(m.id,{series_id:sid,...m});
+  const list=[...byId.values()],by=(a,b)=>_mt(a)-_mt(b),block=(t,l)=>l.length?`<div class="head"><h2>${t}</h2></div>${grid(l)}`:'';
+  return `<div class="head"><h2>${e(full?.data?.info?.name||only)}</h2><a href="/fixtures#schedule">All matches ›</a></div>`+
+    block('Live',list.filter(isLive).sort(by))+block('Upcoming',list.filter(m=>!m.matchEnded&&!isLive(m)&&_mt(m)>Date.now()-36e5).sort(by))+block('Results',list.filter(m=>m.matchEnded).sort((a,b)=>by(b,a)))+
+    (list.length?'':'<p>No matches from this series are listed right now.</p>');
+}
+async function toursView(){
+  const j=await getJson('/api/tours');
+  if(!j?.items?.length)return '<p>The international tour list is unavailable right now. Please try again later.</p>';
+  const months=new Map();
+  for(const t of j.items){const k=new Date(t.start).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});if(!months.has(k))months.set(k,[]);months.get(k).push(t)}
+  const one=t=>`<a class="card tour" href="${e(t.url)}" target="_blank" rel="noopener"><small>${e(t.date)}${t.women?' · Women':''}</small><h3>${flag(t.away)}${e(t.away)} <i>tour of</i> ${flag(t.home)}${e(t.home)}</h3><p>${t.games.map(g=>`<span>${g.n} ${e(g.f)}${g.n>1?'s':''}${g.r?' <b>'+e(g.r)+'</b>':''}</span>`).join('')}</p></a>`;
+  return '<div class="head"><h2>International tours</h2></div>'+[...months].map(([k,v])=>`<div class="series"><h3>${e(k)}</h3><div class="grid">${v.map(one).join('')}</div></div>`).join('')+
+    '<p><small>Tour dates from Wikipedia, under CC BY-SA 4.0. The date shown is when the tour starts.</small></p>';
+}
 async function cardView(id){
   const [all,card]=await Promise.all([getJson('/api/all'),/^[0-9a-f-]{36}$/i.test(id)?getJson('/api/card?id='+id):null]);
   const m=(all?.data||[]).find(x=>x.id===id),d=card?.data,inns=d?.scorecard||[];
   if(!m&&!d)return '<p>This match is no longer in the feed.</p>';
   return (m?`<div class="matchhead">${matchCard(m)}</div>`:`<div class="series"><h3>${e(d.name)}</h3><p class="mc-res">${e(d.status)}</p></div>`)+
     (inns.length?inns.map(i=>`<h3>${e(i.inning)}</h3>`+table(['Batter','R','B','4s','6s'],(i.batting||[]).map(b=>[b.batsman?.name,b.r,b.b,b['4s'],b['6s']]))+table(['Bowler','O','M','R','W'],(i.bowling||[]).map(b=>[b.bowler?.name,b.o,b.m,b.r,b.w]))).join('')
-    :`<p class="note">The full batting and bowling card is not available from our free data feed for this match. The latest score is shown above.</p>`);
+    :`<p class="note">${m&&!m.matchStarted&&!m.matchEnded?'The scorecard appears here after the match starts.':'The full batting and bowling card is not available for this match. The latest score is shown above.'}</p>`);
 }
 async function show(){
   let [tab,id]=(location.hash.slice(1)||'live').split('=');
@@ -45,10 +64,12 @@ async function show(){
   const teamPage=team&&!['card','series'].includes(tab);
   document.querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===tab?'on':'');
   document.querySelector('.maintabs').hidden=!!teamPage;
-  note.hidden=tab!=='live'||teamPage;out.textContent='Loading…';bar.innerHTML='';
+  note.hidden=tab!=='live'||teamPage||!!only;out.textContent='Loading…';bar.innerHTML='';
   const here=location.hash,all=['live','schedule','results'].includes(tab);
   try{
     if(teamPage){out.innerHTML=await teamView();return}
+    if(tab==='tours'){const h=await toursView();if(here===location.hash)out.innerHTML=h;return}
+    if(only&&all){const h=await seriesView();if(here===location.hash)out.innerHTML=h;return}
     if(tab==='card'){const h=await cardView(id||'');if(here===location.hash)out.innerHTML=h;return}
     const res=await fetch(`/api/${all?'all':tab}${id?'?id='+encodeURIComponent(id):''}`),j=await res.json();
     if(here!==location.hash)return;
@@ -65,5 +86,5 @@ async function show(){
     if(list)drawList(list);
   }catch{out.innerHTML='<p>Scores are unavailable right now. The free daily limit may be used up. Please try again later.</p>';}
 }
-document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>location.hash=b.dataset.t);
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(only||team)location.href='/fixtures#'+b.dataset.t;else location.hash=b.dataset.t});
 addEventListener('hashchange',show);show();

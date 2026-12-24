@@ -39,12 +39,14 @@ const APP = {
     const url = new URL(request.url), p = url.pathname;
     if (p === '/sitemap.xml') {
       const idx = (await env.CACHE.get('news:index', 'json')) || [];
-      const pg = ['', 'latest', 'fixtures', 'rankings', 'predictions', 'quiz', 'learn', 'about', 'contact', 'privacy', 'terms', 'editorial-policy', 'disclaimer'];
+      const pg = ['', 'latest', 'fixtures', 'rankings', 'players', 'predictions', 'quiz', 'learn', 'about', 'contact', 'privacy', 'terms', 'editorial-policy', 'disclaimer'];
       const urls = [...pg.map(x => url.origin + '/' + x), ...idx.filter(isPublic).map(i => url.origin + '/story/' + i.id)];
       return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => '<url><loc>' + u + '</loc></url>').join('') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
     }
     if (p === '/api/diag' || p === '/api/refresh') return feed(request, env, p);
     if (p === '/api/all') return allMatches(request, env);
+    if (p === '/api/match') return manualMatch(request, env);
+    if (p === '/api/tours' && env.CACHE) return tours(env);
     if (p === '/api/site') return site(request, env);
     if (p === '/api/newsquiz') return newsquiz(request, env);
     if (p === '/api/ss' && request.method === 'GET') return ssProbe(request, env);
@@ -359,11 +361,86 @@ export function mergeMatches(main,extra){
   for(const m of out)if(DONE.test(m.status||'')){m.matchStarted=true;m.matchEnded=true}
   return out;
 }
+// Matches the admin types in by hand. They use no feed calls and always win over the feed.
+export function applyManual(data,list){
+  const out=data.map(m=>({...m}));
+  for(const e of list){
+    const probe={teams:e.teams,dateTimeGMT:e.dateTimeGMT};
+    let x=out.find(m=>m.id===e.id)||out.find(m=>pairKey(m)===pairKey(probe)&&Math.abs(startOf(m)-startOf(probe))<12*36e5);
+    if(!x){x={id:e.id};out.push(x)}
+    const flip=x.teams&&teamKey(x.teams[0])===teamKey(e.teams[1]);
+    Object.assign(x,{name:e.teams.join(' vs ')+', '+[e.desc,e.series||'Other matches'].filter(Boolean).join(', '),teams:e.teams,venue:e.venue||x.venue||'',dateTimeGMT:e.dateTimeGMT,matchStarted:e.state!=='up',matchEnded:e.state==='res',status:e.status||{up:'Match not started',live:'In progress',res:'Match finished'}[e.state],admin:e.state,manualId:e.id});
+    if(e.ss[0]||e.ss[1])x.ss=e.ss;else if(flip&&x.ss)x.ss=[x.ss[1],x.ss[0]];
+  }
+  return out;
+}
+async function manualMatch(request,env){
+  if(request.method!=='POST')return json({error:'bad request'},405);
+  if(!authed(request,env))return json({error:'no'},401);
+  const b=await request.json().catch(()=>({}));
+  let list=((await env.CACHE.get('match:manual','json'))||[]).filter(e=>Date.now()-startOf(e)<45*864e5);
+  if(typeof b.remove==='string')list=list.filter(e=>e.id!==b.remove);
+  else{
+    const m=b.match||{},cut=(v,n)=>String(v??'').replace(/,/g,' ').replace(/\s+/g,' ').trim().slice(0,n);
+    const teams=[cut(m.teams?.[0],50),cut(m.teams?.[1],50)],state=m.state;
+    if(!teams[0]||!teams[1])return json({error:'Add both team names.'},400);
+    if(!['up','live','res'].includes(state))return json({error:'Choose upcoming, live or result.'},400);
+    let t=Date.parse(m.dateTimeGMT||'');
+    if(!t){if(state==='up')return json({error:'An upcoming match needs a date and time.'},400);t=Date.now()}
+    const id=/^[\w-]{5,200}$/.test(m.id||'')?m.id:'m-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    list=list.filter(e=>e.id!==id);
+    list.push({id,teams,series:cut(m.series,100),desc:cut(m.desc,40),venue:cut(m.venue,80),dateTimeGMT:new Date(t).toISOString().slice(0,19),state,status:String(m.status||'').trim().slice(0,160),ss:[cut(m.ss?.[0],30),cut(m.ss?.[1],30)]});
+  }
+  await env.CACHE.put('match:manual',JSON.stringify(list.slice(-80)));
+  return json({ok:true});
+}
+
+// International tours, read from the Wikipedia season pages
+const MONTHS=/^(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})/;
+export function parseTours(html){
+  const out=[];
+  const text=s=>clean(s.replace(/&#91;|&#x5B;|&lbrack;/gi,'[').replace(/&#93;|&#x5D;|&rbrack;/gi,']').replace(/&#8211;|&ndash;/g,'–').replace(/<sup[^>]*reference[\s\S]*?<\/sup>/g,''));
+  for(const tb of html.match(/<table[\s\S]*?<\/table>/g)||[]){
+    const rows=(tb.match(/<tr[\s\S]*?<\/tr>/g)||[]).map(r=>[...r.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map(c=>({t:text(c[1]),h:c[1]})));
+    const heads=rows.flat().map(c=>c.t);
+    if(!heads.includes('Home team')||!heads.some(h=>/^(Away|Touring) team$/.test(h)))continue;
+    const formats=heads.map(h=>h.match(/^W?(Test|FC|ODI|LA|T20I|T20)s?$/)).filter(Boolean).map(m=>m[1]);
+    const women=heads.some(h=>/^W(Test|ODI|T20I)/.test(h));
+    let last='';
+    for(const r of rows){
+      let cells=r,date='';
+      if(MONTHS.test(r[0]?.t||'')){date=r[0].t.match(MONTHS)[0];cells=r.slice(1);last=date}
+      else if(last&&r.length===formats.length+2)date=last;
+      if(!date||cells.length<3)continue;
+      const [h,a,...res]=cells,games=res.map((c,i)=>{const n=c.t.match(/\[(\d+)\]/);return n&&formats[i]?{f:formats[i],n:+n[1],r:c.t.replace(/\[\d+\]/,'').trim().slice(0,20)}:null}).filter(Boolean);
+      if(!h.t||!a.t||!games.length)continue;
+      const link=cells.map(c=>c.h.match(/href="\.\/([^"#?]*(?:_in_|_against_|Series|series)[^"#?]*)/)).find(Boolean);
+      out.push({date,start:Date.parse(date+' UTC'),home:h.t.slice(0,40),away:a.t.slice(0,40),women,games,url:link?'https://en.wikipedia.org/wiki/'+link[1]:''});
+    }
+  }
+  return out;
+}
+export function seasonPages(now){
+  const y=now.getUTCFullYear(),m=now.getUTCMonth()+1,s=a=>'International_cricket_in_'+a+'–'+String(a+1).slice(2);
+  return m>=9?[s(y),'International_cricket_in_'+(y+1)]:m<=4?[s(y-1),'International_cricket_in_'+(y)]:['International_cricket_in_'+y,s(y)];
+}
+async function tours(env){
+  const saved=await env.CACHE.get('tours:v1','json');
+  if(saved&&Date.now()-saved.at<12*36e5)return json(saved);
+  const res=await Promise.allSettled(seasonPages(new Date()).map(async p=>{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/html/'+encodeURIComponent(p),{headers:{'user-agent':'CrickAngle/1.0 (contact@crickangle.com)'},signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;return parseTours(await r.text()).map(t=>({...t,url:t.url||'https://en.wikipedia.org/wiki/'+encodeURIComponent(p)}))}));
+  const seen=new Map();
+  for(const t of res.flatMap(r=>r.status==='fulfilled'?r.value:[]))seen.set([t.date,t.home,t.away,t.women].join('|'),t);
+  const items=[...seen.values()].filter(t=>t.start>Date.now()-60*864e5).sort((a,b)=>a.start-b.start);
+  if(!items.length)return saved?json({...saved,stale:true}):json({error:'unavailable'},503);
+  const fresh={at:Date.now(),items};await env.CACHE.put('tours:v1',JSON.stringify(fresh));return json(fresh);
+}
+
 async function allMatches(request,env){
   const get=async t=>{try{return await(await onRequestGet({request:new Request(new URL('/api/'+t,request.url)),env,params:{type:t}})).json()}catch{return{}}};
   const [a,b,s]=await Promise.all([get('live'),get('upcoming'),ssMatches(env)]);
   const hidden=new Set(((await env.CACHE.get('site:settings','json'))||{}).hidden||[]),admin=authed(request,env);
-  const data=mergeMatches([...(a.data||[]),...(b.data||[])],s).filter(m=>admin||!hidden.has(m.id)).map(m=>hidden.has(m.id)?{...m,hidden:true}:m);
+  const manual=(await env.CACHE.get('match:manual','json'))||[];
+  const data=applyManual(mergeMatches([...(a.data||[]),...(b.data||[])],s),manual).filter(m=>admin||!hidden.has(m.id)).map(m=>hidden.has(m.id)?{...m,hidden:true}:m);
   return json({data,at:a.at||Date.now(),stale:!!a.stale});
 }
 async function ipHash(request){const ip=request.headers.get('cf-connecting-ip')||'';return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bf'+ip)))].slice(0,8).map(x=>x.toString(16)).join('')}

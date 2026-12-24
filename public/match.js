@@ -33,8 +33,12 @@ function matchCard(m){
   const kind=m.matchEnded?'res':isLive(m)?'live':'up',p=mParts(m),sc=mScores(m),st=String(m.status||'').toLowerCase();
   const win=kind==='res'&&/won/.test(st)?(m.teams||[]).findIndex(t=>st.startsWith(t.toLowerCase()+' won')):-1;
   const where=[p.desc,String(m.venue||'').split(',').pop().trim()].filter(Boolean).join(' • ')||p.series;
-  const link=(kind==='up'?'':`<a href="/fixtures#card=${mEsc(m.id)}">Scorecard</a>`)+(m.link?`<a href="${mEsc(m.link)}" target="_blank" rel="noopener">Match centre</a>`:'');
-  return `<div class="mc"><div class="mc-top"><span class="st ${kind==='live'?'live':''}">${{res:'Result',live:'Live',up:'Upcoming'}[kind]}</span><span>${mEsc(where)}</span></div>`+
+  const card='/fixtures#card='+encodeURIComponent(m.id);
+  const sched=p.series==='Other matches'?'':`/fixtures?series=${encodeURIComponent(p.series)}${/^[0-9a-f-]{36}$/i.test(m.series_id||'')?'&sid='+m.series_id:''}#schedule`;
+  const link=`<a href="${mEsc(card)}">${kind==='up'?'Match info':'Scorecard'}</a>`+(m.link?`<a href="${mEsc(m.link)}" target="_blank" rel="noopener">Match centre</a>`:'')+(sched?`<a href="${mEsc(sched)}">Schedule</a>`:'')+(kind==='up'?`<span class="mc-when">${mEsc(mWhen(m))}</span>`:'');
+  return `<div class="mc" data-href="${mEsc(card)}"><div class="mc-top"><span class="st ${kind==='live'?'live':''}">${{res:'Result',live:'Live',up:'Upcoming'}[kind]}</span><span>${mEsc(where)}</span></div>`+
   (m.teams||[]).slice(0,2).map((n,i)=>`<div class="mc-team${win>=0&&win!==i?' lose':''}"><span>${mBadge(m,n)}${mEsc(n)}</span><span>${kind==='up'?'':`<small>${sc[i]?.o?'('+mEsc(sc[i].o)+')':''}</small><b>${mEsc(sc[i]?.r||'')}</b>`}</span></div>`).join('')+
-  `<p class="mc-res" title="${mEsc(m.status)}">${mEsc(mStatus(m,kind))}</p><div class="mc-foot">${link}<a href="/fixtures#schedule">${kind==='up'?mEsc(mWhen(m)):'Schedule'}</a></div></div>`;
+  `<p class="mc-res" title="${mEsc(m.status)}">${mEsc(mStatus(m,kind))}</p><div class="mc-foot">${link}</div></div>`;
 }
+// A tap anywhere on a score box opens its scorecard
+document.addEventListener('click',e=>{const box=e.target.closest('.mc[data-href]');if(box&&!e.target.closest('a,button')&&!String(getSelection()))location.href=box.dataset.href});

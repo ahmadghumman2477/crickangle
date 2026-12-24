@@ -14,6 +14,7 @@ function _maxLive(m){const n=(m.name||''),h=36e5,type=String(m.matchType||'').to
   return 30*h}
 function isLive(m){
   if(m.matchEnded)return false;
+  if(m.admin)return m.admin==='live'; // set by hand in the Studio
   const t=_mt(m),now=Date.now();
   // no start time means we cannot tell how old it is, so it is never shown as live
   if(!t||t>now+18e5||now-t>_maxLive(m))return false;
@@ -22,7 +23,7 @@ function isLive(m){
   const s=m.status||'';return !!s&&!/start|not started|yet to|tbc|schedule/i.test(s)}
 const isUpcoming=m=>!m.matchEnded&&!m.matchStarted&&!isLive(m)&&_mt(m)>Date.now()-36e5;
 const _NAT=/^(afghanistan|australia|bangladesh|england|india|ireland|new zealand|pakistan|south africa|sri lanka|west indies|zimbabwe|usa|united states( of america)?|namibia|nepal|netherlands|scotland|oman|canada|uganda|kenya|hong kong|uae|united arab emirates|papua new guinea|italy)$/i;
-function imp(m){const n=m.name||'',t=m.teams||[];if(/softball/i.test(n))return 0;const women=/women|u19|under[- ]?19/i.test(n),nat=t.length>1&&t.every(x=>_NAT.test(String(x).trim()));
+function imp(m){const n=m.name||'',t=m.teams||[];if(m.admin)return 5;if(/softball/i.test(n))return 0;const women=/women|u19|under[- ]?19/i.test(n),nat=t.length>1&&t.every(x=>_NAT.test(String(x).trim()));
   if(!women&&(nat||/\bicc\b|world cup|tour of|tri[- ]?series|asia cup|champions trophy/i.test(n)))return 4;
   if(women&&(/\bicc\b|world cup|tour of|asia cup/i.test(n)||t.every(x=>_NAT.test(String(x).replace(/\s+(women|under[- ]?\d+|u\d+)$/i,'').trim()))))return 3;
   if(/premier league|big bash|super league|\b(ipl|psl|bbl|bpl|cpl|lpl|mlc|sa20|ilt20)\b|t20 league|ranji|vijay hazare|syed mushtaq/i.test(n))return 2;return 1}
