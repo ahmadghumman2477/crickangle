@@ -12,7 +12,7 @@ const FACTMORE=["The pitch is the strip between the two sets of stumps. A chain 
   const attr=t=>String(t||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   const more=d=>`data-info data-kicker="${nice(d[0])} ${d[1]}" data-title="Cricket history" data-text="${attr(d[2])}" data-full="${attr(d[2]+'\n'+(DAYMORE[d[0]]||''))}"`;
   const start=DAYS.findIndex(d=>d[0]>md),next=[1,2].map((_,n)=>DAYS[((start<0?0:start)+n)%DAYS.length]);
-  otd.innerHTML=`<h4>${exact.length?'On this day':'Coming up'}</h4>`+show.map(d=>`<div ${more(d)}><div class="date"><b>${+d[0].slice(3)}</b><span>${nice(d[0]).split(' ')[1]} ${d[1]}</span></div><p>${d[2]}</p><span class="rm">Read more ›</span></div>`).join('')+'<ul>'+next.map(d=>`<li ${more(d)}><b>${nice(d[0])}</b> ${d[2]}</li>`).join('')+'</ul>';
+  otd.innerHTML=`<h4>${exact.length?'On this day':'Cricket history'}</h4>`+show.map(d=>`<div ${more(d)}><div class="date"><b>${+d[0].slice(3)}</b><span>${nice(d[0]).split(' ')[1]} ${d[1]}</span></div><p>${d[2]}</p><span class="rm">Read more ›</span></div>`).join('')+'<ul>'+next.map(d=>`<li ${more(d)}><b>${nice(d[0])}</b> ${d[2]}</li>`).join('')+'</ul>';
   const n=Math.floor((now-now.getTimezoneOffset()*6e4)/864e5)%FACTS.length;
   fact.innerHTML=`<h4>Fact of the day</h4><p>${FACTS[n]}</p><span class="rm">Read more ›</span>`;
   Object.assign(fact.dataset,{info:'',kicker:'Fact of the day',title:'Did you know?',text:FACTS[n],full:FACTS[n]+'\n'+FACTMORE[n]});

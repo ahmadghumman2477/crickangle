@@ -2,7 +2,7 @@ const box=document.getElementById('rk');
 if(box){
 const limit=+box.dataset.limit||99,e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const FM={Men:[['test','Test'],['odi','ODI'],['t20i','T20I']],Women:[['odi','ODI'],['t20i','T20I']]};
-let g='Men',f='odi';
+let g='Men',f=box.dataset.f||'odi';
 async function draw(){
   box.innerHTML='<div class="tabs">'+['Men','Women'].map(x=>`<button data-g="${x}" class="${x===g?'on':''}">${x}</button>`).join('')+'</div><div class="tabs">'+FM[g].map(([k,v])=>`<button data-f="${k}" class="${k===f?'on':''}">${v}</button>`).join('')+'</div><div id="rt">Loading…</div>';
   box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{g=b.dataset.g;if(!FM[g].some(x=>x[0]===f))f='odi';draw()});

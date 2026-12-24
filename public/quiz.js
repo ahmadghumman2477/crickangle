@@ -3,13 +3,24 @@ const QB=[["How many balls are in a standard over?", ["4", "5", "6", "8"], 2, "A
   const e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),day=Math.floor(Date.now()/864e5),N=QB.length;
   let NQ=null;try{const r=await fetch('/api/newsquiz');if(r.ok){const d=await r.json();if(d.questions&&d.questions.length>=3)NQ=d.questions.map(x=>[x.q,x.options,x.answer,x.explain])}}catch{}
   const ev=n=>Array.from({length:n},(_,i)=>QB[(day*5+i)%N]),label=NQ?"Today's news quiz":'Daily quiz';
-  const one=document.getElementById('dq');
-  if(one){const q=NQ?NQ[0]:QB[day%N];one.innerHTML=`<small class="qt">${label}</small><h3>${e(q[0])}</h3><div class="opts">${q[1].map((o,i)=>`<button data-i="${i}">${e(o)}</button>`).join('')}</div><p class="qf" aria-live="polite"></p><a class="more" href="/quiz">Play today's ${NQ?NQ.length+'-question news quiz':'5-question quiz'} →</a>`;
-    one.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{one.querySelectorAll('.opts button').forEach((x,i)=>{x.disabled=true;if(i===q[2])x.className='ok';else if(x===b)x.className='no'});one.querySelector('.qf').textContent=(+b.dataset.i===q[2]?'Correct! ':'Not quite. ')+q[3]})}
-  const full=document.getElementById('quiz');
-  if(full){const Qs=NQ||ev(5),n=Qs.length;let i=0,score=0;
-    const show=()=>{if(i>=n){const m=score===n?'Perfect! You know your cricket.':score>=Math.ceil(n*.6)?'Well played!':'Keep watching. New questions come every day.';full.innerHTML=`<div class="card qcard"><small class="qt">Result</small><h3>You scored ${score} out of ${n}</h3><p>${m}</p><p><a class="btn" href="/quiz">Play again</a> <a href="/">Back to home</a></p></div>`;return}
-      const q=Qs[i];full.innerHTML=`<div class="card qcard"><div class="prog"><i style="width:${(i+1)*100/n}%"></i></div><small class="qt">${label} · Question ${i+1} of ${n}</small>${NQ&&i===0?'<p class="hint">Based on cricket news from the last few hours.</p>':''}<h3>${e(q[0])}</h3><div class="opts">${q[1].map((o,k)=>`<button data-i="${k}">${e(o)}</button>`).join('')}</div><p class="qf" aria-live="polite"></p><button class="nx" hidden>${i<n-1?'Next question':'See my score'}</button></div>`;
-      full.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const good=+b.dataset.i===q[2];if(good)score++;full.querySelectorAll('.opts button').forEach((x,k)=>{x.disabled=true;if(k===q[2])x.className='ok';else if(x===b)x.className='no'});full.querySelector('.qf').textContent=(good?'Correct! ':'Not quite. ')+q[3];const nx=full.querySelector('.nx');nx.hidden=false;nx.onclick=()=>{i++;show()}})};
-    show()}
+  function play(box,Qs,home){
+    let i=0,score=0;const n=Qs.length;
+    const show=()=>{
+      if(i>=n){const m=score===n?'Perfect! You know your cricket.':score>=Math.ceil(n*.6)?'Well played!':'Keep watching. New questions come every day.';
+        const html=`<small class="qt">Result</small><h3>You scored ${score} out of ${n}</h3><p>${m}</p><p><a class="btn" href="/quiz">${home?'More quizzes':'Play again'}</a></p>`;box.innerHTML=home?html:`<div class="card qcard">${html}</div>`;return}
+      const q=Qs[i],html=`<div class="prog"><i style="width:${(i+1)*100/n}%"></i></div><small class="qt">${label} · ${i+1} of ${n}</small><h3>${e(q[0])}</h3><div class="opts">${q[1].map((o,k)=>`<button type="button" data-i="${k}" aria-pressed="false">${e(o)}</button>`).join('')}</div><p class="qf" aria-live="polite"></p><button type="button" class="nx" disabled>Submit answer</button>`;
+      box.innerHTML=home?html:`<div class="card qcard">${html}</div>`;
+      const opts=[...box.querySelectorAll('.opts button')],nx=box.querySelector('.nx');let pick=null,done=false;
+      opts.forEach((b,k)=>b.onclick=()=>{pick=k;opts.forEach(o=>{o.classList.toggle('sel',o===b);o.setAttribute('aria-pressed',o===b)});nx.disabled=false});
+      nx.onclick=()=>{
+        if(done){i++;show();return}
+        done=true;if(pick===q[2])score++;
+        opts.forEach((o,k)=>{o.disabled=true;o.classList.remove('sel');if(k===q[2])o.classList.add('ok');else if(k===pick)o.classList.add('no')});
+        box.querySelector('.qf').textContent=(pick===q[2]?'Correct! ':'Not quite. ')+q[3];nx.textContent=i<n-1?'Next question':'See my score'};
+    };
+    show();
+  }
+  const one=document.getElementById('dq'),full=document.getElementById('quiz');
+  if(one)play(one,NQ||ev(5),true);
+  if(full)play(full,NQ||ev(5),false);
 })();

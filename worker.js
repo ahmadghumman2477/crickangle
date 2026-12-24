@@ -91,6 +91,14 @@ async function site(request,env){
       next.player={name:cut('name',60),team:cut('team',60),note:cut('note',400),more:cut('more',2000),credit:cut('credit',80),img:!!img||!!(same&&saved.player.img),v:img?Date.now():(saved.player?.v||0)};
       if(img)await env.CACHE.put('img:player',img);else if(!same)await env.CACHE.delete('img:player');}
   }
+  if(b.photo!==undefined){
+    const {slot,image}=b.photo||{};
+    if(!['wc','otd','learn','rank','pred','quiz','tours','quote'].includes(slot))return json({error:'bad request'},400);
+    const data=typeof image==='string'&&image.startsWith('data:image/jpeg;base64,')?image.slice(23):null;
+    if(data&&data.length>2e6)return json({error:'Photo is too large'},400);
+    next.photos={...next.photos};
+    if(data){await env.CACHE.put('img:slot-'+slot,data);next.photos[slot]=Date.now()}else{await env.CACHE.delete('img:slot-'+slot);delete next.photos[slot]}
+  }
   await env.CACHE.put('site:settings',JSON.stringify(next));
   return json({ok:true});
 }

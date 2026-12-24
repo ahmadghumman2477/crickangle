@@ -12,27 +12,28 @@ async function load(q){try{return(await(await fetch('/api/news'+(q?'?q='+encodeU
   const titles=new Set(),items=all.filter(i=>{const k=i.title.toLowerCase().replace(/[^a-z0-9]/g,'');return !titles.has(k)&&titles.add(k)});
   // Banner first, then Featured, then Latest: each story is used once on the homepage
   const used=new Set(),take=(list,n)=>{const r=list.filter(i=>!used.has(i.id)).slice(0,n);r.forEach(i=>used.add(i.id));return r};
-  const flagged=items.filter(i=>i.hero),hs=take(flagged.length?flagged:items,flagged.length?5:3);
+  const flagged=items.filter(i=>i.hero),hs=take(flagged,5);if(hs.length<3)hs.push(...take(items,3-hs.length));
   if(hero&&items.length){
     const box=hero.querySelector('.w'),D=4000;
     let hp=hero.querySelector('.hp');if(!hp){hp=document.createElement('div');hp.className='hp';hero.prepend(hp)}
-    box.innerHTML=hs.map((i,k)=>`<div class="slide"${k?' hidden':''}><small>${esc(i.category)}</small><h1>${esc(i.title)}</h1><p>${esc(i.summary)}</p><a class="btn" href="/story/${i.id}">Read full story</a></div>`).join('')+'<div id="bars">'+hs.map((_,k)=>`<button aria-label="Story ${k+1}"><i></i></button>`).join('')+'</div>';
+    box.innerHTML=hs.map((i,k)=>`<div class="slide"${k?' hidden':''}><small>${esc(i.category)}</small><h1>${esc(i.title)}</h1><p>${esc(i.summary)}</p><a class="btn" href="/story/${i.id}">Read full story</a></div>`).join('')+'<div class="nav"><button type="button" class="prev" aria-label="Previous story">‹</button><button type="button" class="next" aria-label="Next story">›</button></div><div id="bars">'+hs.map((_,k)=>`<button aria-label="Story ${k+1}"><i></i></button>`).join('')+'</div>';
     const sl=[...box.querySelectorAll('.slide')],bt=[...box.querySelectorAll('#bars button')];let k=0,tm;
-    const show=j=>{k=j;sl.forEach((s,x)=>s.hidden=x!==j);bt.forEach(b=>b.className='');void box.offsetWidth;bt.forEach((b,x)=>b.className=x<j?'done':x===j?'on':'');const i=hs[j];hp.style.backgroundImage=i.img?'url(/api/img/'+i.id+')':'none';hp.style.backgroundPosition=pos(i);hp.classList.remove('z');void hp.offsetWidth;hp.classList.add('z')};
+    const rail=qs('#rail');if(rail&&hs.length>1){rail.innerHTML=hs.slice(0,3).map(i=>`<button type="button">${pic(i)}</div><b>${esc(i.title)}</b></button>`).join('');rail.hidden=false}
+    const show=j=>{k=j;sl.forEach((s,x)=>s.hidden=x!==j);bt.forEach(b=>b.className='');void box.offsetWidth;bt.forEach((b,x)=>b.className=x<j?'done':x===j?'on':'');const i=hs[j];hp.style.backgroundImage=i.img?'url(/api/img/'+i.id+')':'none';hp.style.backgroundPosition=pos(i);hp.classList.remove('z');void hp.offsetWidth;hp.classList.add('z');rail?.querySelectorAll('button').forEach((b,x)=>b.classList.toggle('on',x===j))};
     const run=()=>{clearTimeout(tm);if(hs.length>1)tm=setTimeout(()=>{show((k+1)%hs.length);run()},D)};
     bt.forEach((b,x)=>b.onclick=()=>{show(x);run()});
+    rail?.querySelectorAll('button').forEach((b,x)=>b.onclick=()=>{show(x);run()});
+    if(hs.length<2)box.querySelector('.nav').hidden=true;
+    box.querySelector('.prev').onclick=()=>{show((k+hs.length-1)%hs.length);run()};box.querySelector('.next').onclick=()=>{show((k+1)%hs.length);run()};
     hero.onmouseenter=()=>{clearTimeout(tm);hero.classList.add('paused')};hero.onmouseleave=()=>{hero.classList.remove('paused');show(k);run()};
     show(0);run();
   }
   if(items.length){
     const fill=(el,list,draw)=>{if(!el)return;el.closest('section').hidden=!list.length;el.innerHTML=list.map(draw).join('')};
     const marked=items.filter(i=>i.feat&&!used.has(i.id));
-    fill(feat,take(marked.length?marked:items,4),card);
-    fill(lat,take(items,8),row);
-    const tr=qs('#trend'),rest=take(items,4);
-    if(tr&&rest.length){tr.innerHTML=rest.map((i,n)=>`<a href="/story/${i.id}"><b>${n+1}</b><span>${esc(i.title)}<small>${esc(i.category)} • ${when(i)}</small></span></a>`).join('');tr.parentElement.hidden=false}
-    const td=qs('#td-news'),fresh=items.filter(i=>Date.now()-i.at<36*36e5).slice(0,6);
-    if(td&&fresh.length){td.innerHTML=fresh.map(i=>`<a href="/story/${i.id}">${esc(i.title)} <small>${when(i)}</small></a>`).join('');td.hidden=false;qs('#today').hidden=false}
+    fill(feat,take(marked.length?marked:items,5),card);
+    if(feat)feat.dataset.n=feat.children.length;
+    fill(lat,take(items,6),row);
   }
   if(nl){
     const params=new URLSearchParams(location.search),chips=qs('#cats');let cat='',found=items;
