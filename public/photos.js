@@ -1,21 +1,33 @@
-const $=i=>document.getElementById(i),slug=n=>'pg-p-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-'),say=t=>$('msg').textContent=t,H=()=>({'x-admin':sessionStorage.pw||''});
-const PL=['Babar Azam','Virat Kohli','MS Dhoni','Joe Root','Steve Smith','Rohit Sharma','Ben Stokes','Kane Williamson','Jasprit Bumrah','Pat Cummins','Shaheen Afridi','Rashid Khan','Kagiso Rabada','Smriti Mandhana'];
+const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t,H=()=>({'x-admin':sessionStorage.pw||''});
+const SEC=[['wtc','Test Championship',2.6,'cricket test match ground'],['wc','World Cup',1.78,'cricket world cup trophy'],['quiz','Quiz',1.78,'cricket ball'],['pred','Predictions',1.78,'cricket stadium crowd'],['rank','Rankings',1.78,'cricket batsman'],['learn','Learn cricket',1.78,'cricket pitch'],['tours','Upcoming tours',1.78,'cricket stadium'],['otd','On this day',1.78,'historic cricket match'],['quote','Quote of the day',1.78,'cricket bat']];
+let players=[],have={},mine;
 const cv=$('cv'),g=cv.getContext('2d');let img,x=0,y=0,drag;
-async function open_(){const r=await fetch('/api/auth',{headers:H()});if(!r.ok){say(sessionStorage.pw?'Wrong password.':'');return}say('');$('lg').hidden=true;$('app').hidden=false;
-  const s=await(await fetch('/api/site')).json().catch(()=>({})),has=k=>s.photos?.[k]?' (has photo)':' (no photo)';
-  $('where').innerHTML=PL.map(n=>`<option value="${slug(n)}" data-n="${n}" data-r="0.8">Player: ${n}${has(slug(n))}</option>`).join('')+`<option value="wtc" data-r="2.6">Homepage: Test Championship background${has('wtc')}</option><option value="tours" data-r="1.78">Homepage: Upcoming tours${has('tours')}</option>`;size()}
+async function open_(){const r=await fetch('/api/auth',{headers:H()});if(!r.ok){say(sessionStorage.pw?'Wrong password.':'');return}$('lg').hidden=true;$('app').hidden=false;say('Loading the player list…');
+  have=(await(await fetch('/api/site')).json().catch(()=>({}))).photos||{};
+  try{players=await stars();say(players.length+' players loaded.')}catch{players=['Babar Azam','Virat Kohli','MS Dhoni','Joe Root','Steve Smith','Rohit Sharma'].map(n=>[n,'']);say('The long player list could not load. Refresh to try again.')}list();size()}
+function list(){const f=$('filter').value.toLowerCase(),mark=k=>have[k]?' ✓':'';
+  $('where').innerHTML='<optgroup label="Website sections">'+SEC.map(([k,n,r,t])=>`<option value="${k}" data-r="${r}" data-t="${t}">${n}${mark(k)}</option>`).join('')+'</optgroup><optgroup label="Players, most famous first">'+players.filter(p=>p[0].toLowerCase().includes(f)).map(([n,file])=>`<option value="${pslug(n)}" data-r="0.8" data-t="${n.replace(/"/g,'')}" data-file="${file.replace(/"/g,'&quot;')}">${n}${mark(pslug(n))}</option>`).join('')+'</optgroup>'}
+const isP=()=>$('where').value.startsWith('pg-p-');
+$('filter').oninput=()=>{list();const o=$('where').querySelector('option[data-file]');if($('filter').value&&o)o.selected=true;change()};
+$('next').onclick=()=>{const o=[...$('where').querySelectorAll('option[data-file]')],i=o.indexOf(opt()),n=[...o.slice(i+1),...o].find(x=>!have[x.value]);if(n){n.selected=true;change()}};
 $('lg').onsubmit=e=>{e.preventDefault();sessionStorage.pw=$('pw').value;open_()};if(sessionStorage.pw)open_();
 const opt=()=>$('where').selectedOptions[0];
-function size(){const r=+opt().dataset.r;cv.width=r<1?800:1600;cv.height=Math.round(cv.width/r);x=y=0;draw();$('find').hidden=!opt().dataset.n;$('res').innerHTML=''}
-function draw(){g.fillStyle='#102d43';g.fillRect(0,0,cv.width,cv.height);if(!img)return;const s=Math.max(cv.width/img.width,cv.height/img.height)*$('zoom').value,w=img.width*s,h=img.height*s;
-  x=Math.min(0,Math.max(cv.width-w,x));y=Math.min(0,Math.max(cv.height-h,y));g.drawImage(img,x,y,w,h)}
+function size(){const r=+opt().dataset.r;cv.width=r<1?800:1600;cv.height=Math.round(cv.width/r);x=y=0;draw();$('term').value=isP()?opt().dataset.t+' cricketer':opt().dataset.t;$('res').innerHTML='';$('zoom').value=1}
+function draw(){const bg=g.createLinearGradient(0,0,0,cv.height);bg.addColorStop(0,'#ffffff');bg.addColorStop(1,'#cfe6f7');g.fillStyle=bg;g.fillRect(0,0,cv.width,cv.height);if(!img)return;
+  const s=Math.max(cv.width/img.width,cv.height/img.height)*$('zoom').value,w=img.width*s,h=img.height*s,fit=(v,room)=>room<0?Math.min(0,Math.max(room,v)):room/2;
+  x=fit(x,cv.width-w);y=fit(y,cv.height-h);g.drawImage(img,x,y,w,h);
+  if(isP()){const f=g.createLinearGradient(0,cv.height*.75,0,cv.height);f.addColorStop(0,'#cfe6f700');f.addColorStop(1,'#cfe6f7');g.fillStyle=f;g.fillRect(0,cv.height*.75,cv.width,cv.height*.25)}}
 function load(src,credit){const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{img=i;x=y=0;$('zoom').value=1;$('cr').value=credit;draw();say(i.width<600?'This photo is small and may look blurry.':'')};i.onerror=()=>say('That photo could not be opened.');i.src=src}
 const file=f=>f&&load(URL.createObjectURL(f),'');
-$('where').onchange=()=>{img=null;$('cr').value='';size()};$('file').onchange=e=>file(e.target.files[0]);$('zoom').oninput=draw;
+async function change(){img=null;$('cr').value='';size();const f=opt().dataset.file;if(f&&!have[$('where').value])await commons('titles='+encodeURIComponent('File:'+f),true)}
+$('where').onchange=change;$('file').onchange=e=>file(e.target.files[0]);$('zoom').oninput=draw;
 $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();file(e.dataTransfer.files[0])};
 cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>drag=null;
 cv.onpointermove=e=>{if(!drag)return;const k=cv.width/cv.clientWidth;x+=(e.clientX-drag[0])*k;y+=(e.clientY-drag[1])*k;drag=[e.clientX,e.clientY];draw()};
-$('find').onclick=async()=>{say('Searching Wikimedia Commons…');try{const j=await(await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1280&gsrsearch='+encodeURIComponent(opt().dataset.n+' cricketer filetype:bitmap'))).json();
-  const list=Object.values(j.query?.pages||{}).map(p=>p.imageinfo?.[0]).filter(Boolean);$('res').innerHTML='';say(list.length?'Check that the picture really shows this player, then tap it.':'No free photo found.');
-  for(const i of list){const m=i.extmetadata||{},who=new DOMParser().parseFromString(m.Artist?.value||'','text/html').body.textContent.trim(),t=new Image();t.src=i.thumburl;t.alt=who;t.onclick=()=>load(i.thumburl,`Photo: ${who||'see source'}, ${m.LicenseShortName?.value||''}, via Wikimedia Commons (cropped)`);$('res').append(t)}}catch{say('Search is not available right now.')}};
-$('save').onclick=async()=>{if(!img)return say('Choose a photo first.');say('Saving…');const r=await fetch('/api/site',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({photo:{slot:$('where').value,image:cv.toDataURL('image/jpeg',.88),credit:$('cr').value}})});say(r.ok?'Saved. Refresh the website to see it.':'Could not save the photo.')};
+async function commons(query,direct){say('Looking on Wikimedia Commons…');const who0=$('where').value;try{const j=await(await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1280&'+query)).json();
+  if($('where').value!==who0)return;const found=Object.values(j.query?.pages||{}).map(p=>p.imageinfo?.[0]).filter(i=>i&&!/\b(nc|nd)\b/i.test(i.extmetadata?.LicenseShortName?.value||''));$('res').innerHTML='';
+  say(found.length?'Check that the picture is right, then crop and save.':'No free photo found. Try other search words.');
+  for(const i of found){const m=i.extmetadata||{},who=new DOMParser().parseFromString(m.Artist?.value||'','text/html').body.textContent.trim(),cr=`Photo: ${who||'see source'}, ${m.LicenseShortName?.value||''}, via Wikimedia Commons (cropped)`;
+    if(direct){load(i.thumburl,cr);break}const t=new Image();t.src=i.thumburl;t.alt=who;t.onclick=()=>load(i.thumburl,cr);$('res').append(t)}}catch{say('Search is not available right now.')}}
+$('find').onclick=()=>commons('generator=search&gsrnamespace=6&gsrlimit=16&gsrsearch='+encodeURIComponent($('term').value+' filetype:bitmap'));
+$('save').onclick=async()=>{if(!img)return say('Choose a photo first.');say('Saving…');const r=await fetch('/api/site',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({photo:{slot:$('where').value,image:cv.toDataURL('image/jpeg',.88),credit:$('cr').value}})});if(r.ok){have[$('where').value]=1;opt().textContent+=' ✓'}say(r.ok?'Saved. Press Next without photo for the next player.':'Could not save the photo.')};

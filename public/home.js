@@ -43,7 +43,7 @@
       const cols=f?[1,2,3,4].filter(i=>/test|odi|one day|t20i|twenty20 int/i.test(plain(f['column'+i]))&&plain(f['matches'+i])):[];
       if(!cols.length){card.innerHTML='<p>No international figures are listed for this player.</p>';return}
       const full=(plain(f.name)||j.parse.title).replace(/ \(.*\)/,''),country=plain(f.country);
-      const key='pg-p-'+full.toLowerCase().replace(/[^a-z0-9]+/g,'-'),d=await site,v=d?.photos?.[key];
+      const key='pg-p-'+full.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,38),d=await site,v=d?.photos?.[key];
       const photo=v?`<img src="/api/img/slot-${key}?v=${v}" alt="${x(full)}"><small class="credit">${x(d.credits?.[key]||'')}</small>`:`<span class="initials">${x(full.split(' ').map(w=>w[0]).slice(0,2).join(''))}</span>`;
       card.innerHTML=`<div class="pimg">${photo}</div><div class="pinfo">${country?`<small class="tag">${x(country)}</small>`:''}<h3>${x(full)}</h3><div class="seg">${cols.map((c,i)=>`<button type="button" data-c="${c}" class="${i?'':'on'}">${x(plain(f['column'+c]))}</button>`).join('')}</div><dl></dl><a href="/players?q=${encodeURIComponent(j.parse.title.replace(/ \(.*\)/,''))}">View full profile →</a></div>`;
       const draw=c=>{card.querySelector('dl').innerHTML=[['Matches','matches'],['Runs','runs'],['Average','bat avg'],['100s / 50s','100s/50s'],['Wickets','wickets']].map(([l,k])=>[l,plain(f[k+c])]).filter(v=>v[1]).slice(0,5).map(([l,v])=>`<div><dd>${x(v)}</dd><dt>${l}</dt></div>`).join('')};
