@@ -1,0 +1,7 @@
+(()=>{const box=document.getElementById('promo');if(!box)return;
+const L=[['Who wins the next match?','Pick your side and see what other fans think.','Make your pick','/predictions'],['Challenge yourself','Five cricket questions. How many can you get?','Take the quiz','/quiz'],['Cricket World Cup 2027','2 October to 21 November 2027.','See the World Cup page','/world-cup-2027'],['Race to the Test final','Points table and your team’s chances.','Open the championship','/world-test-championship'],['Who leads the rankings?','Teams and players in every format.','View rankings','/rankings'],['Today’s cricket stories','Catch up on the latest news.','Read the news','/latest'],['Look up a player','Career runs, wickets and averages.','Find player stats','/players'],['New to cricket?','Rules and fielding positions explained.','Start learning','/learn']];
+let n=0,hold=false;
+const show=i=>{n=(i+L.length)%L.length;const [t,d,a,u]=L[n];box.innerHTML=`<div><h2>${t}</h2><p>${d}</p></div><a class="btn" href="${u}">${a}</a><nav>${L.map((x,k)=>`<button type="button" aria-label="${x[0]}" data-i="${k}"${k===n?' aria-current="true"':''}></button>`).join('')}</nav>`};
+box.onclick=e=>{const b=e.target.closest('[data-i]');if(b)show(+b.dataset.i)};
+box.onmouseenter=box.onfocusin=()=>hold=true;box.onmouseleave=box.onfocusout=()=>hold=false;
+show(0);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>hold||show(n+1),6000)})();

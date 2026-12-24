@@ -1,0 +1,23 @@
+const TOTAL={Australia:22,England:21,India:18,'New Zealand':16,'South Africa':14,'West Indies':14,Pakistan:13,'Sri Lanka':12,Bangladesh:12};
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let rows=[];
+function grid(t){const g=[];[...t.rows].forEach((r,y)=>{g[y]??=[];let x=0;for(const c of r.cells){while(g[y][x]!==undefined)x++;for(let a=0;a<c.rowSpan;a++)for(let b=0;b<c.colSpan;b++)(g[y+a]??=[])[x+b]=c.textContent.replace(/\[.*?\]/g,'').trim();x+=c.colSpan}});return g}
+function read(html){for(const t of new DOMParser().parseFromString(html,'text/html').querySelectorAll('table')){
+  const g=grid(t),first=g.findIndex(r=>r.some(c=>Object.keys(TOTAL).some(n=>c?.startsWith(n))));if(first<1)continue;
+  const head=g[0].map((_,x)=>g.slice(0,first).map(r=>r[x]).join(' '));
+  const col=re=>head.findIndex(h=>re.test(h));
+  const pct=col(/PCT/i),pld=col(/\b(Pld|P|M|Played)\b/),w=col(/\b(W|Won)\b/),l=col(/\b(L|Lost)\b/),d=col(/\b(D|Drawn?)\b/);
+  let pts=head.findIndex(h=>/(Points|Pts)/i.test(h)&&!/PCT|deduct|contest|avail/i.test(h));
+  if(pct<0||pld<0||pts<0)continue;
+  const out=g.slice(first).map(r=>({n:Object.keys(TOTAL).find(n=>r.some(c=>c?.startsWith(n))),p:parseInt(r[pld]),w:r[w]??'',l:r[l]??'',d:r[d]??'',pts:parseInt(r[pts]),pct:parseFloat(r[pct])})).filter(r=>r.n&&!isNaN(r.p)&&!isNaN(r.pts)&&!isNaN(r.pct));
+  if(out.length===9)return out.sort((a,b)=>b.pct-a.pct)}}
+function calc(){const [p,g,l,w,d]=['cp','cg','cl','cw','cd'].map(i=>+$(i).value||0);
+  if(w+d>l){$('co').textContent='Wins and draws cannot be more than the Tests left.';return}
+  if(!(g+l)){$('co').textContent='Enter the points and matches.';return}
+  const f=n=>(100*n/(12*(g+l))).toFixed(2);
+  $('co').textContent=`Final PCT with these results: ${f(p+12*w+4*d)}. Highest possible: ${f(p+12*l)}.`}
+function pick(){const n=$('ct').value,r=rows.find(x=>x.n===n);$('cp').value=r?r.pts:'';$('cg').value=r?r.p:'';$('cl').value=r?Math.max(0,TOTAL[n]-r.p):TOTAL[n];$('cw').value=0;$('cd').value=0;calc()}
+$('ct').innerHTML=Object.keys(TOTAL).map(n=>`<option>${n}</option>`).join('');$('ct').onchange=pick;document.querySelector('.calc').oninput=e=>{if(e.target.id!=='ct')calc()};pick();
+fetch('https://en.wikipedia.org/w/api.php?format=json&origin=*&action=parse&prop=text&redirects=1&page='+encodeURIComponent('2025–2027 World Test Championship')).then(r=>r.json()).then(j=>{rows=read(j.parse.text['*']);if(!rows)throw 0;
+  $('wt').innerHTML='<div class="scroll"><table class="stats"><tr><th>Team</th><th>Played</th><th>Won</th><th>Lost</th><th>Drawn</th><th>Points</th><th>PCT</th></tr>'+rows.map((r,i)=>`<tr${i<2?' class="q"':''}><td>${i+1}. ${r.n}</td>${[r.p,r.w,r.l,r.d,r.pts,r.pct].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')+'</table></div>';pick();
+}).catch(()=>{rows=[];$('wt').textContent='The points table cannot be loaded right now. You can still type the figures into the calculator below.'});

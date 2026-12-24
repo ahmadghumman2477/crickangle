@@ -55,7 +55,7 @@ const APP = {
     const url = new URL(request.url), p = url.pathname;
     if (p === '/sitemap.xml') {
       const idx = (await env.CACHE.get('news:index', 'json')) || [];
-      const pg = ['', 'latest', 'fixtures', 'rankings', 'players', 'predictions', 'quiz', 'learn', 'about', 'contact', 'privacy', 'terms', 'editorial-policy', 'disclaimer', ...SITEMAP];
+      const pg = ['', 'latest', 'fixtures', 'rankings', 'players', 'world-test-championship', 'predictions', 'quiz', 'learn', 'about', 'contact', 'privacy', 'terms', 'editorial-policy', 'disclaimer', ...SITEMAP];
       const urls = [...pg.map(x => url.origin + '/' + x), ...idx.filter(isPublic).map(i => url.origin + '/story/' + i.id)];
       return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.map(u => '<url><loc>' + u + '</loc></url>').join('') + '</urlset>', { headers: { 'content-type': 'application/xml' } });
     }

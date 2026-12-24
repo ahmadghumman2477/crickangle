@@ -217,3 +217,16 @@ a.tile,a.rec,a.player{color:var(--ink);text-decoration:none}.today4 a.dark,.spot
 .spot3 a.player{padding:18px}
 .feature .fmatch{margin:0;max-width:none;width:100%;padding:0}.ins{width:100%}
 .wi{width:44px;height:30px;margin:0 auto 8px;display:grid;place-items:center;background:var(--navy2);color:#fff;border-radius:2px;font-size:11px;font-weight:700}
+
+#promo{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;background:var(--navy);color:#fff;border-left:6px solid var(--sky);border-radius:8px;padding:20px 24px;margin:24px 0;min-height:128px}
+#promo h2{margin:0;color:#fff}#promo p{margin:4px 0 0}#promo nav{display:flex;gap:6px;width:100%}
+#promo nav button{width:22px;height:5px;border:0;padding:0;background:#ffffff40;cursor:pointer}#promo nav button[aria-current]{background:var(--sky)}
+.phero{background:radial-gradient(circle at 85% 0,#36b9e855,transparent 40%),radial-gradient(circle at 60% -20%,#fff3,transparent 30%),var(--navy);color:#fff;padding:36px 0;margin-bottom:24px}
+.phero h1{color:#fff;margin:0}#pform{display:flex;gap:8px;max-width:620px}#pform input{flex:1;min-width:0;height:50px;padding:0 14px;border:0;border-radius:6px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:16px;margin:16px 0 32px}
+.pc{display:grid;gap:6px;justify-items:center;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px;cursor:pointer;font:inherit}.pc[hidden]{display:none}
+.pc i{display:grid;place-items:center;width:100%;aspect-ratio:4/3;background:var(--soft);font:italic 700 48px 'Barlow Condensed',sans-serif;color:var(--link);border-radius:6px}
+.pc span{color:var(--mut);font-size:14px}.pc em{font-style:normal;color:var(--link);border:1px solid var(--sky);border-radius:6px;padding:4px 14px}
+#teams button[data-team]:focus{outline:2px solid var(--sky)}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.calc input,.calc select{display:block;width:100%;padding:8px}.calc p{grid-column:1/-1;font-weight:700}
+tr.q td{font-weight:700;box-shadow:inset 0 -2px var(--sky)}

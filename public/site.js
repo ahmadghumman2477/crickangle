@@ -13,3 +13,5 @@ fetch('/api/site').then(r=>r.ok?r.json():null).then(s=>{if(!s)return;
     pl.textContent='';add('h4','Player spotlight');if(p.img){const i=add('img','');i.src='/api/img/player?v='+p.v;i.alt=p.name}add('h3',p.name);if(p.team)add('small',p.team);if(p.note)add('p',p.note);if(p.credit)add('small','Photo: '+p.credit,'credit');add('span','View profile →','view');pl.classList.toggle('has-photo',!!p.img);pl.hidden=false}
   const q=$('#quote');if(q&&s.quote){q.querySelector('p').textContent='“'+s.quote+'”';q.querySelector('span').textContent=s.quoteBy||'';q.hidden=false}
 }).catch(()=>{});
+
+document.querySelectorAll('a[href="/fixtures#events"]').forEach(a=>a.insertAdjacentHTML('afterend','<a href="/world-test-championship">Test Championship</a>'));
