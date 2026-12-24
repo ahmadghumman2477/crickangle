@@ -46,9 +46,19 @@ async function toursView(){
   if(!j?.items?.length)return '<p>The international tour list is unavailable right now. Please try again later.</p>';
   const months=new Map();
   for(const t of j.items){const k=new Date(t.start).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});if(!months.has(k))months.set(k,[]);months.get(k).push(t)}
-  const one=t=>`<a class="card tour" href="${e(t.url)}" target="_blank" rel="noopener"><small>${e(t.date)}${t.women?' · Women':''}</small><h3>${flag(t.away)}${e(t.away)} <i>tour of</i> ${flag(t.home)}${e(t.home)}</h3><p>${t.games.map(g=>`<span>${g.n} ${e(g.f)}${g.n>1?'s':''}${g.r?' <b>'+e(g.r)+'</b>':''}</span>`).join('')}</p></a>`;
+  const one=t=>`<a class="card tour" href="#tour=${encodeURIComponent(t.key)}"><small>${e(t.date)}${t.women?' · Women':''}</small><h3>${flag(t.away)}${e(t.away)} <i>tour of</i> ${flag(t.home)}${e(t.home)}</h3><p>${t.games.map(g=>`<span>${g.n} ${e(g.f)}${g.n>1?'s':''}${g.r?' <b>'+e(g.r)+'</b>':''}</span>`).join('')}</p></a>`;
   return '<div class="head"><h2>International tours</h2></div>'+[...months].map(([k,v])=>`<div class="series"><h3>${e(k)}</h3><div class="grid">${v.map(one).join('')}</div></div>`).join('')+
-    '<p><small>Tour dates from Wikipedia, under CC BY-SA 4.0. The date shown is when the tour starts.</small></p>';
+    '<p><small>Tap a tour to see its matches. The date shown is when the tour starts.</small></p>';
+}
+async function tourView(k){
+  const [j,all]=await Promise.all([getJson('/api/tour?k='+encodeURIComponent(k)),getJson('/api/all')]);
+  if(!j?.tour)return '<p>This tour is no longer listed. <a href="#tours">All tours</a></p>';
+  const t=j.tour,side=n=>n.toLowerCase().replace(/ women$/,''),pair=[side(t.home),side(t.away)].sort().join('|');
+  const now=(all?.data||[]).filter(m=>(m.teams||[]).map(side).sort().join('|')===pair&&women(m)===t.women&&_mt(m)>t.start-3*864e5&&_mt(m)<t.start+75*864e5).sort((a,b)=>_mt(a)-_mt(b));
+  const row=x=>`<div class="card fx"><small>${e([x.label,x.date,x.time&&x.time+' local'].filter(Boolean).join(' · '))}</small><p>${flag(x.team1)}<b>${e(x.team1)}</b> <span>${e(x.score1)}</span></p><p>${flag(x.team2)}<b>${e(x.team2)}</b> <span>${e(x.score2)}</span></p>${x.result?`<p class="mc-res">${e(x.result)}</p>`:''}<small>${e(x.venue)}</small></div>`;
+  return `<div class="head"><h2>${e(t.away)} tour of ${e(t.home)}${t.women?' (Women)':''}</h2><a href="#tours">All tours ›</a></div><p class="hint">${e(t.games.map(g=>g.n+' '+g.f+(g.n>1?'s':'')).join(', '))} · starts ${e(t.date)}</p>`+
+    (now.length?`<div class="head"><h2>Scores</h2></div>${grid(now)}`:'')+
+    (j.matches?.length?`<div class="head"><h2>Match schedule</h2></div><div class="mgrid">${j.matches.map(row).join('')}</div>`:'<p class="note">Match dates for this tour are not listed yet. Please check again later.</p>');
 }
 async function cardView(id){
   const [all,card]=await Promise.all([getJson('/api/all'),/^[0-9a-f-]{36}$/i.test(id)?getJson('/api/card?id='+id):null]);
@@ -59,15 +69,16 @@ async function cardView(id){
     :`<p class="note">${m&&!m.matchStarted&&!m.matchEnded?'The scorecard appears here after the match starts.':'The full batting and bowling card is not available for this match. The latest score is shown above.'}</p>`);
 }
 async function show(){
-  let [tab,id]=(location.hash.slice(1)||'live').split('=');
+  let [tab,...rest]=(location.hash.slice(1)||'live').split('='),id=rest.join('=')||undefined;
   if(tab==='upcoming')tab='schedule';
   const teamPage=team&&!['card','series'].includes(tab);
-  document.querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===tab?'on':'');
+  document.querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===(tab==='tour'?'tours':tab)?'on':'');
   document.querySelector('.maintabs').hidden=!!teamPage;
   note.hidden=tab!=='live'||teamPage||!!only;out.textContent='Loading…';bar.innerHTML='';
   const here=location.hash,all=['live','schedule','results'].includes(tab);
   try{
     if(teamPage){out.innerHTML=await teamView();return}
+    if(tab==='tour'){const h=await tourView(decodeURIComponent(id||''));if(here===location.hash)out.innerHTML=h;return}
     if(tab==='tours'){const h=await toursView();if(here===location.hash)out.innerHTML=h;return}
     if(only&&all){const h=await seriesView();if(here===location.hash)out.innerHTML=h;return}
     if(tab==='card'){const h=await cardView(id||'');if(here===location.hash)out.innerHTML=h;return}

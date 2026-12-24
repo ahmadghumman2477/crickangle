@@ -31,7 +31,7 @@ async function player(title){
     const about=[['Country',plain(f.country)],['Born',born(f.birth_date)],['Batting',plain(f.batting)],['Bowling',plain(f.bowling)],['Role',plain(f.role)]].filter(x=>x[1]);
     out.innerHTML=`<div class="card"><div class="phead" id="phead"><div><h2>${pe(plain(f.name)||j.parse.title)}</h2>${about.map(([k,v])=>`<p><b>${k}:</b> ${pe(v)}</p>`).join('')}</div></div>`+
       (cols.length?`<div class="scroll"><table class="stats"><tr><th>Career</th>${cols.map(i=>`<th>${pe(plain(f['column'+i]))}</th>`).join('')}</tr>${ROWS.map(([label,k])=>{const v=cols.map(i=>plain(f[k+i]));return v.some(Boolean)?`<tr><td>${label}</td>${v.map(x=>`<td>${pe(x||'–')}</td>`).join('')}</tr>`:''}).join('')}</table></div>`:'<p>No career table is listed for this player.</p>')+
-      `<p class="hint">${plain(f.date)?'Figures as of '+pe(plain(f.date))+(plain(f.year)?' '+pe(plain(f.year)):'')+'. ':''}Source: <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(j.parse.title.replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0).</p></div>`;
+      (plain(f.date)?'<p class="hint">Figures as of '+pe(plain(f.date))+(plain(f.year)?' '+pe(plain(f.year)):'')+'.</p>':'')+'</div>';
   }catch{if(mine===ticket)out.innerHTML='<p>Stats could not be loaded. Please try again.</p>'}
 }
 async function search(q){

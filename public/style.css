@@ -115,3 +115,11 @@ dialog.info{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 2
 @media(max-width:960px){.cols2,.two2{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:961px){.cols2>div:last-child{position:sticky;top:12px}.recs{grid-template-columns:repeat(4,1fr)}}
 .recs{margin-bottom:4px}
+.fx small{color:var(--mut)}.fx{padding:12px 14px}.fx p{margin:6px 0;display:flex;align-items:center;gap:8px}.fx p span{margin-left:auto;font-weight:700}.fx .mc-res{white-space:normal}
+.nt{padding:4px 16px}.nt a{display:flex;gap:14px;align-items:center;padding:11px 0;border-top:1px solid var(--line);text-decoration:none}.nt a:first-child{border-top:0}.nt time{flex:0 0 92px;font-weight:700;color:var(--link);font-size:13px}.nt small{display:block;color:var(--mut)}
+.know{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}.know a{display:block;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--sky);border-radius:12px;padding:14px;text-decoration:none}.know b{display:block}.know span{color:var(--mut);font-size:13px}
+.info p{margin:0 0 10px}
+/* full-width homepage rows, so no empty column appears however many stories there are */
+.cols2{display:block}.cols2>div:last-child{position:static}
+.side{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));align-items:stretch}.side>*{margin:0}
+@media(min-width:961px){#lat{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.know{grid-template-columns:repeat(4,1fr)}.teams{grid-template-columns:repeat(10,1fr)}}
