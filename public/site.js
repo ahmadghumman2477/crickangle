@@ -19,3 +19,5 @@ document.querySelectorAll('a[href="/fixtures#events"]').forEach(a=>a.insertAdjac
 document.querySelector('header nav a[href="/players"]')?.insertAdjacentHTML('afterend','<a href="/world-test-championship" title="World Test Championship">WTC</a>');
 
 document.querySelector('footer .base')?.insertAdjacentHTML('beforeend','<a href="/photo-credits">Photo credits</a>');
+
+document.querySelector('header nav a[href="/predictions"]')?.insertAdjacentHTML('beforebegin','<a href="/teams">Teams</a>');

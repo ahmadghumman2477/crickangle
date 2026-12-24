@@ -56,7 +56,7 @@ let secReady=[];
 $('autosec').onclick=async()=>{const b=$('autosec');b.disabled=true;secReady=[];$('secs').innerHTML='';$('savesec').hidden=true;
   const tours=((await(await fetch('/api/tours')).json().catch(()=>({}))).items||[]).filter(t=>t.start>Date.now()-10*864e5).slice(0,8);
   const todo=[...tours.map(t=>({slot:tslug(t),name:`${t.away} tour of ${t.home}${t.women?' (Women)':''}`,w:1600,h:900,q:[`${t.away} ${t.home} cricket`,`${t.away}${t.women?" women's":''} national cricket team`,`${t.home} cricket ground`]})),
-    ...SEC.map(([slot,name,r,q])=>({slot,name,w:1600,h:Math.round(1600/r),q:[q]}))].filter(x=>!have[x.slot]);
+    ...['Australia', 'India', 'England', 'Pakistan', 'South Africa', 'New Zealand', 'West Indies', 'Sri Lanka', 'Bangladesh', 'Afghanistan', 'Zimbabwe', 'Ireland'].map(n=>({slot:'pg-t-team-'+n.toLowerCase().replace(/ /g,'-'),name:n+' team',w:1600,h:900,q:[n+' national cricket team',n+' cricket team match']})),...SEC.map(([slot,name,r,q])=>({slot,name,w:1600,h:Math.round(1600/r),q:[q]}))].filter(x=>!have[x.slot]);
   for(const [k,x] of todo.entries()){say(`Looking ${k+1} of ${todo.length}: ${x.name}`);
     try{let i;for(const q of x.q)if(i=await wide(q))break;if(!i)continue;
       const pic=await new Promise((ok,no)=>{const t=new Image();t.crossOrigin='anonymous';t.onload=()=>ok(t);t.onerror=no;t.src=i.thumburl});

@@ -255,3 +255,5 @@ header nav>a,header summary{white-space:nowrap}
 .wtcx[data-slot]{min-height:260px;padding:40px;background:linear-gradient(90deg,#071b2af2 35%,#071b2a80),var(--photo,linear-gradient(120deg,var(--navy),#14506e)) center/cover;border-bottom:5px solid var(--sky)}.wtcx h2{font-size:clamp(30px,5vw,48px)}.credit{display:block;font-size:10px;color:var(--mut);overflow-wrap:anywhere}
 
 .pc i{aspect-ratio:4/5}.pc i img{object-position:50% 0}.pimg img{object-fit:cover;object-position:50% 0}
+
+.tm{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-height:160px;padding:16px;border-radius:10px;color:#fff;text-decoration:none;background:linear-gradient(#071b2a10,#071b2aee),var(--photo,linear-gradient(150deg,#14506e,#071b2a)) center/cover}.tm b{font:700 28px/1.1 "Barlow Condensed",sans-serif}.tm.big{min-height:300px}.tm.big h1{color:#fff;margin:0}
