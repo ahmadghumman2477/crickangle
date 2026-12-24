@@ -25,7 +25,7 @@ series(j.parse.text['*']);
 
 function race(){const cut=rows[1].pct;$('wq').innerHTML=rows.map((r,i)=>{const g=12*TOTAL[r.n],left=Math.max(0,TOTAL[r.n]-r.p),max=Math.min(100,100*(r.pts+12*left)/(12*(r.p+left)||g));
 const s=i<2?'In a final place now':max>cut?'Can still pass today’s 2nd place':'Below today’s 2nd place even with all wins';
-return `<div class="race"><b>${r.n}</b><span class="bar"><i style="width:${max}%"></i><em style="width:${r.pct}%"></em></span><small>${r.pct}% now, ${max.toFixed(1)}% possible, ${left} left. ${s}.</small></div>`}).join('')}
+return `<div class="race"><b>${r.n}</b><span class="rbar"><i style="width:${max}%"></i><em style="width:${r.pct}%"></em></span><small>${r.pct}% now, ${max.toFixed(1)}% possible, ${left} left. ${s}.</small></div>`}).join('')}
 function series(html){const names=Object.keys(TOTAL),list=[];
 for(const t of new DOMParser().parseFromString(html,'text/html').querySelectorAll('table'))for(const r of grid(t)){
   const c=[...new Set(r.filter(Boolean))],teams=[...new Set(c.map(x=>names.find(n=>x.replace(/\s*\(.*\)/,'')===n)).filter(Boolean))];

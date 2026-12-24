@@ -126,10 +126,11 @@ async function site(request,env){
   }
   if(b.photo!==undefined){
     const {slot,image}=b.photo||{};
-    if(!['wc','otd','learn','rank','pred','quiz','tours','quote'].includes(slot)&&!/^pg-[a-z0-9-]{1,40}$/.test(slot))return json({error:'bad request'},400);
+    if(!['wtc','wc','otd','learn','rank','pred','quiz','tours','quote'].includes(slot)&&!/^pg-[a-z0-9-]{1,40}$/.test(slot))return json({error:'bad request'},400);
     const data=typeof image==='string'&&image.startsWith('data:image/jpeg;base64,')?image.slice(23):null;
     if(data&&data.length>2e6)return json({error:'Photo is too large'},400);
     next.photos={...next.photos};
+    next.credits={...next.credits};if(data)next.credits[slot]=String(b.photo.credit||'').slice(0,200);else delete next.credits[slot];
     if(data){await env.CACHE.put('img:slot-'+slot,data);next.photos[slot]=Date.now()}else{await env.CACHE.delete('img:slot-'+slot);delete next.photos[slot]}
   }
   await env.CACHE.put('site:settings',JSON.stringify(next));

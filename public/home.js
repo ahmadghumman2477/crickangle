@@ -21,6 +21,7 @@
     const list=(j?.items||[]).filter(t=>t.start>Date.now()-10*864e5).slice(0,5);
     if(!list.length){box.innerHTML='<p>The tour list is unavailable right now.</p>';return}
     const url=t=>'/fixtures#tour='+encodeURIComponent(t.key),games=t=>t.games.map(g=>g.n+' '+g.f+(g.n>1?'s':'')).join(', '),name=t=>`${t.away} tour of ${t.home}${t.women?' (Women)':''}`;
+    list.push(...list.splice(0,Math.floor(Date.now()/18e4)%list.length));
     const f=list[0];
     box.innerHTML=`<a class="ftour" href="${url(f)}" data-slot="tours"><span class="flags">${flag(f.away)}${flag(f.home)}</span><b>${x(name(f))}</b><span>Starts ${x(f.date)} · ${x(games(f))}</span><em>View series →</em></a>`+
       list.slice(1).map(t=>`<a class="trow2" href="${url(t)}">${flag(t.away)}<b>${x(name(t))}</b><small>${x(games(t))}</small><time>${x(t.date)}</time></a>`).join('')+
@@ -42,7 +43,8 @@
       const cols=f?[1,2,3,4].filter(i=>/test|odi|one day|t20i|twenty20 int/i.test(plain(f['column'+i]))&&plain(f['matches'+i])):[];
       if(!cols.length){card.innerHTML='<p>No international figures are listed for this player.</p>';return}
       const full=(plain(f.name)||j.parse.title).replace(/ \(.*\)/,''),country=plain(f.country);
-      const photo=s?.player?.img&&s.player.name.toLowerCase()===j.parse.title.replace(/ \(.*\)/,'').toLowerCase()?`<img src="/api/img/player?v=${s.player.v}" alt="${x(full)}">`:`<span class="initials">${x(full.split(' ').map(w=>w[0]).slice(0,2).join(''))}</span>`;
+      const key='pg-p-'+full.toLowerCase().replace(/[^a-z0-9]+/g,'-'),d=await site,v=d?.photos?.[key];
+      const photo=v?`<img src="/api/img/slot-${key}?v=${v}" alt="${x(full)}"><small class="credit">${x(d.credits?.[key]||'')}</small>`:`<span class="initials">${x(full.split(' ').map(w=>w[0]).slice(0,2).join(''))}</span>`;
       card.innerHTML=`<div class="pimg">${photo}</div><div class="pinfo">${country?`<small class="tag">${x(country)}</small>`:''}<h3>${x(full)}</h3><div class="seg">${cols.map((c,i)=>`<button type="button" data-c="${c}" class="${i?'':'on'}">${x(plain(f['column'+c]))}</button>`).join('')}</div><dl></dl><a href="/players?q=${encodeURIComponent(j.parse.title.replace(/ \(.*\)/,''))}">View full profile →</a></div>`;
       const draw=c=>{card.querySelector('dl').innerHTML=[['Matches','matches'],['Runs','runs'],['Average','bat avg'],['100s / 50s','100s/50s'],['Wickets','wickets']].map(([l,k])=>[l,plain(f[k+c])]).filter(v=>v[1]).slice(0,5).map(([l,v])=>`<div><dd>${x(v)}</dd><dt>${l}</dt></div>`).join('')};
       card.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{card.querySelectorAll('[data-c]').forEach(o=>o.classList.toggle('on',o===b));draw(b.dataset.c)});
@@ -50,5 +52,6 @@
     }catch{if(mine===ticket)card.innerHTML='<p>Player figures could not be loaded. <a href="/players">Try the player page</a>.</p>'}
   }
   el('hpform').onsubmit=e=>{e.preventDefault();const q=el('hpq').value.trim();if(q)show(q,true)};
-  site.then(s=>show(s?.player?.name||'Babar Azam',true));
+  const STARS=['Babar Azam','Virat Kohli','MS Dhoni','Joe Root','Steve Smith','Rohit Sharma','Ben Stokes','Kane Williamson','Jasprit Bumrah','Pat Cummins','Shaheen Afridi','Rashid Khan'];
+  const star=()=>STARS[Math.floor(Date.now()/72e5)%STARS.length];let now=star();show(now,true);setInterval(()=>{if(star()!==now){now=star();show(now,true)}},60000);
 })();

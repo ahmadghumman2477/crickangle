@@ -16,4 +16,4 @@ fetch('/api/site').then(r=>r.ok?r.json():null).then(s=>{if(!s)return;
 
 document.querySelectorAll('a[href="/fixtures#events"]').forEach(a=>a.insertAdjacentHTML('afterend','<a href="/world-test-championship">Test Championship</a>'));
 
-document.querySelector('header nav a[href="/players"]')?.insertAdjacentHTML('beforebegin','<a href="/world-test-championship">Test Championship</a>');
+document.querySelector('header nav a[href="/players"]')?.insertAdjacentHTML('afterend','<a href="/world-test-championship" title="World Test Championship">WTC</a>');
