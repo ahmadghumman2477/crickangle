@@ -35,7 +35,7 @@ function matchCard(m){
   const where=[p.desc,String(m.venue||'').split(',').pop().trim()].filter(Boolean).join(' • ')||p.series;
   const card='/fixtures#card='+encodeURIComponent(m.id);
   const sched=p.series==='Other matches'?'':`/fixtures?series=${encodeURIComponent(p.series)}${/^[0-9a-f-]{36}$/i.test(m.series_id||'')?'&sid='+m.series_id:''}#schedule`;
-  const link=`<a href="${mEsc(card)}">${kind==='up'?'Match info':'Scorecard'}</a>`+(m.link?`<a href="${mEsc(m.link)}" target="_blank" rel="noopener">Match centre</a>`:'')+(sched?`<a href="${mEsc(sched)}">Schedule</a>`:'')+(kind==='up'?`<span class="mc-when">${mEsc(mWhen(m))}</span>`:'');
+  const link=`<a href="${mEsc(card)}">${kind==='up'?'Match info':'Scorecard'}</a>`+(sched?`<a href="${mEsc(sched)}">Schedule</a>`:'')+(kind==='up'?`<span class="mc-when">${mEsc(mWhen(m))}</span>`:'');
   return `<div class="mc" data-href="${mEsc(card)}"><div class="mc-top"><span class="st ${kind==='live'?'live':kind}">${/abandon|no result/.test(st)?'Abandoned':/postpone/.test(st)?'Postponed':/cancel/.test(st)?'Cancelled':/delay|rain stop/.test(st)&&kind!=='res'?'Delayed':{res:'Result',live:'Live',up:'Upcoming'}[kind]}</span><span>${mEsc(where)}</span></div>`+
   (m.teams||[]).slice(0,2).map((n,i)=>`<div class="mc-team${win>=0&&win!==i?' lose':''}"><span>${mBadge(m,n)}${mEsc(n)}</span><span>${kind==='up'?'':`<small>${sc[i]?.o?'('+mEsc(sc[i].o)+')':''}</small><b>${mEsc(sc[i]?.r||'')}</b>`}</span></div>`).join('')+
   `<p class="mc-res" title="${mEsc(m.status)}">${mEsc(mStatus(m,kind))}</p><div class="mc-foot">${link}</div></div>`;

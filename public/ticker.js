@@ -17,6 +17,7 @@
   if(tiles)tiles.innerHTML=[...groups].sort((a,b)=>imp(b[1][0])-imp(a[1][0])).slice(0,3).map(([k,v])=>{const live=v.some(isLive),n=v.slice().sort((a,b)=>_mt(a)-_mt(b))[0],type=String(n.matchType||(k.match(/T20I?|ODI|Test/i)||[''])[0]).toUpperCase();
     return `<a class="card" href="/fixtures?series=${encodeURIComponent(k)}#schedule"><h3>${mEsc(k)}</h3>${type?`<small class="tag">${mEsc(type)}</small>`:''}<p>${live?'<span class="st live">Live now</span>':mEsc(mWhen(n))}</p><p>${mEsc((n.teams||[]).join(' v '))}</p><em>View details →</em></a>`}).join('');
   // Today's results for "What happened today"
-  const td=document.getElementById('td-res'),done=data.filter(m=>m.matchEnded&&imp(m)>0&&Date.now()-_mt(m)<72*36e5).sort((a,b)=>imp(b)-imp(a)||_mt(b)-_mt(a)).slice(0,3);
+  const td=document.getElementById('td-res'),done=data.filter(m=>m.matchEnded&&imp(m)>0&&new Date(_mt(m)).toDateString()===new Date().toDateString()).sort((a,b)=>imp(b)-imp(a)||_mt(b)-_mt(a)).slice(0,3);
+  if(td&&!done.length){td.innerHTML='<p class="card">No match results yet today. <a href="/fixtures#results">See recent results</a></p>';document.getElementById('today').hidden=false}
   if(td&&done.length){td.innerHTML=done.map(matchCard).join('');document.getElementById('today').hidden=false}
 })();

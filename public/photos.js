@@ -1,3 +1,5 @@
+let cwait=Promise.resolve();
+function cfetch(u){const run=cwait.then(async()=>{for(let n=1;;n++){try{const r=await fetch(u);if(r.ok)return r}catch{}if(n>3)throw new Error('busy');say('Wikimedia is busy. Trying again…');await new Promise(o=>setTimeout(o,n*10000))}});cwait=run.catch(()=>{}).then(()=>new Promise(o=>setTimeout(o,1500)));return run}
 const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t,H=()=>({'x-admin':sessionStorage.pw||''});
 const SEC=[['wtc','Test Championship',2.6,'cricket test match ground'],['wc','World Cup',1.78,'cricket world cup trophy'],['quiz','Quiz',1.78,'cricket ball'],['pred','Predictions',1.78,'cricket stadium crowd'],['rank','Rankings',1.78,'cricket batsman'],['learn','Learn cricket',1.78,'cricket pitch'],['tours','Upcoming tours',1.78,'cricket stadium'],['otd','On this day',1.78,'historic cricket match'],['quote','Quote of the day',1.78,'cricket bat']];
 let players=[],have={},mine;
@@ -24,11 +26,11 @@ $('where').onchange=change;$('file').onchange=e=>file(e.target.files[0]);$('zoom
 $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();file(e.dataTransfer.files[0])};
 cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>drag=null;
 cv.onpointermove=e=>{if(!drag)return;const k=cv.width/cv.clientWidth;x+=(e.clientX-drag[0])*k;y+=(e.clientY-drag[1])*k;drag=[e.clientX,e.clientY];draw()};
-async function commons(query,direct){say('Looking on Wikimedia Commons…');const who0=$('where').value;try{const j=await(await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1280&'+query)).json();
+async function commons(query,direct){say('Looking on Wikimedia Commons…');const who0=$('where').value;try{const j=await(await cfetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1280&'+query)).json();
   if($('where').value!==who0)return;const found=Object.values(j.query?.pages||{}).map(p=>p.imageinfo?.[0]).filter(i=>i&&!/\b(nc|nd)\b/i.test(i.extmetadata?.LicenseShortName?.value||''));$('res').innerHTML='';
   say(found.length?'Check that the picture is right, then crop and save.':'No free photo found. Try other search words.');
   for(const i of found){const m=i.extmetadata||{},who=new DOMParser().parseFromString(m.Artist?.value||'','text/html').body.textContent.trim(),cr=`Photo: ${who||'see source'}, ${m.LicenseShortName?.value||''}, via Wikimedia Commons (cropped)`;
-    if(direct){load(i.thumburl,cr);break}const t=new Image();t.src=i.thumburl;t.alt=who;t.onclick=()=>load(i.thumburl,cr);$('res').append(t)}}catch{say('Search is not available right now.')}}
+    if(direct){load(i.thumburl,cr);break}const t=new Image();t.src=i.thumburl;t.alt=who;t.onclick=()=>load(i.thumburl,cr);$('res').append(t)}}catch{say('Wikimedia is limiting requests. Wait 10 minutes, then try again.')}}
 $('find').onclick=()=>commons('generator=search&gsrnamespace=6&gsrlimit=16&gsrsearch='+encodeURIComponent($('term').value+' filetype:bitmap'));
 $('save').onclick=async()=>{if(!img)return say('Choose a photo first.');say('Saving…');const r=await fetch('/api/site',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({photo:{slot:$('where').value,image:cv.toDataURL('image/jpeg',.88),credit:$('cr').value}})});if(r.ok){have[$('where').value]=1;opt().textContent+=' ✓'}say(r.ok?'Saved. Press Next without photo for the next player.':'Could not save the photo.')};
 
@@ -36,7 +38,7 @@ let ready=[];const tried=new Set();
 $('auto').onclick=async()=>{const b=$('auto');b.disabled=true;ready=[];$('batch').innerHTML='';$('saveall').hidden=true;
   const todo=players.filter(([n,f])=>f&&!have[pslug(n)]&&!tried.has(n)).slice(0,50);
   for(const [k,[name,file]] of todo.entries()){tried.add(name);say(`Loading ${k+1} of ${todo.length}: ${name}`);
-    try{const j=await(await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800&titles='+encodeURIComponent('File:'+file))).json();
+    try{const j=await(await cfetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800&titles='+encodeURIComponent('File:'+file))).json();
       const i=Object.values(j.query.pages)[0].imageinfo[0],m=i.extmetadata||{},lic=m.LicenseShortName?.value||'';if(!lic||/\b(nc|nd)\b/i.test(lic))continue;
       const pic=await new Promise((ok,no)=>{const t=new Image();t.crossOrigin='anonymous';t.onload=()=>ok(t);t.onerror=no;t.src=i.thumburl});
       const c=document.createElement('canvas');c.width=600;c.height=750;const z=Math.max(600/pic.width,750/pic.height);
@@ -50,7 +52,7 @@ $('saveall').onclick=async()=>{const boxes=[...$('batch').querySelectorAll('inpu
   if(!r.ok)return say('Could not save. Please try again.');photos.forEach(p=>have[p.slot]=1);$('batch').innerHTML='';$('saveall').hidden=true;list();size();say(photos.length+' photos saved.')};
 
 const tslug=t=>'pg-t-'+(t.away+' '+t.home+(t.women?' women':'')).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,38);
-async function wide(words){const j=await(await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1600&gsrsearch='+encodeURIComponent(words+' filetype:bitmap'))).json();
+async function wide(words){const j=await(await cfetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1600&gsrsearch='+encodeURIComponent(words+' filetype:bitmap'))).json();
   return Object.values(j.query?.pages||{}).sort((a,b)=>a.index-b.index).map(p=>p.imageinfo?.[0]).find(i=>{const l=i?.extmetadata?.LicenseShortName?.value||'';return l&&!/\b(nc|nd)\b/i.test(l)&&i.width>=1000&&i.width>i.height})}
 let secReady=[];
 $('autosec').onclick=async()=>{const b=$('autosec');b.disabled=true;secReady=[];$('secs').innerHTML='';$('savesec').hidden=true;

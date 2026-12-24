@@ -43,7 +43,7 @@ function featured(m){
 <div class="fbody"><p class="fmeta"><span class="st ${live?'live':'up'}">${live?'Live':'Upcoming'}</span><span>${e([p.desc,m.venue].filter(Boolean).join(' • '))}</span></p>
 ${(m.teams||[]).slice(0,2).map((n,i)=>`<div class="fteam"><span>${mBadge(m,n)}<b>${e(n)}</b></span><span class="fscore">${live?`<strong>${e(sc[i]?.r||'')}</strong>${sc[i]?.o?`<small>${e(sc[i].o)}</small>`:''}`:''}</span></div>`).join('')}
 <p class="fsit">${e(mStatus(m,live?'live':'up')||(live?'Match in progress':''))}${live&&crr(m)?`<span>${crr(m)}</span>`:''}</p>${live?'':`<p class="fwhen">${e(mWhen(m))} (${e(zone())})</p>`}
-<nav><a class="btn" href="${e(card)}">${live?'Scorecard':'Match info'}</a>${m.link?`<a href="${e(m.link)}" target="_blank" rel="noopener">Match centre</a>`:''}${sched?`<a href="${e(sched)}">Schedule</a>`:''}</nav></div></article>
+<nav><a class="btn" href="${e(card)}">${live?'Scorecard':'Match info'}</a>${sched?`<a href="${e(sched)}">Schedule</a>`:''}</nav></div></article>
 <a class="wc promo" href="/world-cup-2027" id="fpromo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a4 4 0 004 4M17 6h3v1a4 4 0 01-4 4M12 14v4M8 21h8M9 18h6"/></svg><small>ICC tournament</small><b>Men’s Cricket World Cup <i>2027</i></b><span>South Africa, Zimbabwe and Namibia · 2 October to 21 November 2027</span><em>Learn more →</em></a></div>`;
 }
 const upCard=m=>{
