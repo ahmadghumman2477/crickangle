@@ -34,7 +34,7 @@ $('save').onclick=async()=>{if(!img)return say('Choose a photo first.');say('Sav
 
 let ready=[];const tried=new Set();
 $('auto').onclick=async()=>{const b=$('auto');b.disabled=true;ready=[];$('batch').innerHTML='';$('saveall').hidden=true;
-  const todo=players.filter(([n,f])=>f&&!have[pslug(n)]&&!tried.has(n)).slice(0,25);
+  const todo=players.filter(([n,f])=>f&&!have[pslug(n)]&&!tried.has(n)).slice(0,50);
   for(const [k,[name,file]] of todo.entries()){tried.add(name);say(`Loading ${k+1} of ${todo.length}: ${name}`);
     try{const j=await(await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800&titles='+encodeURIComponent('File:'+file))).json();
       const i=Object.values(j.query.pages)[0].imageinfo[0],m=i.extmetadata||{},lic=m.LicenseShortName?.value||'';if(!lic||/\b(nc|nd)\b/i.test(lic))continue;
@@ -48,3 +48,24 @@ $('auto').onclick=async()=>{const b=$('auto');b.disabled=true;ready=[];$('batch'
 $('saveall').onclick=async()=>{const boxes=[...$('batch').querySelectorAll('input')],photos=ready.filter((_,i)=>boxes[i].checked);if(!photos.length)return say('Tick at least one photo.');
   $('saveall').disabled=true;say('Saving…');const r=await fetch('/api/site',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({photos})});$('saveall').disabled=false;
   if(!r.ok)return say('Could not save. Please try again.');photos.forEach(p=>have[p.slot]=1);$('batch').innerHTML='';$('saveall').hidden=true;list();size();say(photos.length+' photos saved.')};
+
+const tslug=t=>'pg-t-'+(t.away+' '+t.home+(t.women?' women':'')).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,38);
+async function wide(words){const j=await(await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1600&gsrsearch='+encodeURIComponent(words+' filetype:bitmap'))).json();
+  return Object.values(j.query?.pages||{}).sort((a,b)=>a.index-b.index).map(p=>p.imageinfo?.[0]).find(i=>{const l=i?.extmetadata?.LicenseShortName?.value||'';return l&&!/\b(nc|nd)\b/i.test(l)&&i.width>=1000&&i.width>i.height})}
+let secReady=[];
+$('autosec').onclick=async()=>{const b=$('autosec');b.disabled=true;secReady=[];$('secs').innerHTML='';$('savesec').hidden=true;
+  const tours=((await(await fetch('/api/tours')).json().catch(()=>({}))).items||[]).filter(t=>t.start>Date.now()-10*864e5).slice(0,8);
+  const todo=[...tours.map(t=>({slot:tslug(t),name:`${t.away} tour of ${t.home}${t.women?' (Women)':''}`,w:1600,h:900,q:[`${t.away} ${t.home} cricket`,`${t.away}${t.women?" women's":''} national cricket team`,`${t.home} cricket ground`]})),
+    ...SEC.map(([slot,name,r,q])=>({slot,name,w:1600,h:Math.round(1600/r),q:[q]}))].filter(x=>!have[x.slot]);
+  for(const [k,x] of todo.entries()){say(`Looking ${k+1} of ${todo.length}: ${x.name}`);
+    try{let i;for(const q of x.q)if(i=await wide(q))break;if(!i)continue;
+      const pic=await new Promise((ok,no)=>{const t=new Image();t.crossOrigin='anonymous';t.onload=()=>ok(t);t.onerror=no;t.src=i.thumburl});
+      const c=document.createElement('canvas');c.width=x.w;c.height=x.h;const z=Math.max(x.w/pic.width,x.h/pic.height);
+      c.getContext('2d').drawImage(pic,(x.w-pic.width*z)/2,(x.h-pic.height*z)/3,pic.width*z,pic.height*z);
+      const m=i.extmetadata,who=new DOMParser().parseFromString(m.Artist?.value||'','text/html').body.textContent.trim(),image=c.toDataURL('image/jpeg',.78);
+      secReady.push({slot:x.slot,image,credit:`Photo: ${who||'see source'}, ${m.LicenseShortName.value}, via Wikimedia Commons (cropped)`});
+      const l=document.createElement('label'),im=new Image(),box=document.createElement('input');im.src=image;box.type='checkbox';box.checked=true;l.append(im,box,' '+x.name);$('secs').append(l)}catch{}}
+  b.disabled=false;$('savesec').hidden=!secReady.length;say(secReady.length?`${secReady.length} photos ready. Check them, then save.`:'No new free photos found.')};
+$('savesec').onclick=async()=>{const boxes=[...$('secs').querySelectorAll('input')],photos=secReady.filter((_,i)=>boxes[i].checked);if(!photos.length)return say('Tick at least one photo.');
+  $('savesec').disabled=true;const r=await fetch('/api/site',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({photos})});$('savesec').disabled=false;
+  if(!r.ok)return say('Could not save. Please try again.');photos.forEach(p=>have[p.slot]=1);$('secs').innerHTML='';$('savesec').hidden=true;list();size();say(photos.length+' photos saved.')};

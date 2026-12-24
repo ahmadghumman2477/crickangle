@@ -26,7 +26,7 @@
     box.innerHTML=`<a class="ftour" href="${url(f)}" data-slot="tours"><span class="flags">${flag(f.away)}${flag(f.home)}</span><b>${x(name(f))}</b><span>Starts ${x(f.date)} · ${x(games(f))}</span><em>View series →</em></a>`+
       list.slice(1).map(t=>`<a class="trow2" href="${url(t)}">${flag(t.away)}<b>${x(name(t))}</b><small>${x(games(t))}</small><time>${x(t.date)}</time></a>`).join('')+
       '<a class="all" href="/fixtures#tours">Explore the full international schedule →</a>';
-    site.then(s=>{const v=s?.photos?.tours,n=box.querySelector('.ftour');if(v){n.style.setProperty('--photo',`url(/api/img/slot-tours?v=${v})`);n.classList.add('has-photo')}});
+    site.then(s=>{const own='pg-t-'+(f.away+' '+f.home+(f.women?' women':'')).toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,38),k=s?.photos?.[own]?own:'tours',v=s?.photos?.[k],n=box.querySelector('.ftour');if(v){n.style.setProperty('--photo',`url(/api/img/slot-${k}?v=${v})`);n.classList.add('has-photo')}});
   });
 
   // featured player with Test / ODI / T20I tabs
