@@ -31,3 +31,20 @@ async function commons(query,direct){say('Looking on Wikimedia Commons…');cons
     if(direct){load(i.thumburl,cr);break}const t=new Image();t.src=i.thumburl;t.alt=who;t.onclick=()=>load(i.thumburl,cr);$('res').append(t)}}catch{say('Search is not available right now.')}}
 $('find').onclick=()=>commons('generator=search&gsrnamespace=6&gsrlimit=16&gsrsearch='+encodeURIComponent($('term').value+' filetype:bitmap'));
 $('save').onclick=async()=>{if(!img)return say('Choose a photo first.');say('Saving…');const r=await fetch('/api/site',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({photo:{slot:$('where').value,image:cv.toDataURL('image/jpeg',.88),credit:$('cr').value}})});if(r.ok){have[$('where').value]=1;opt().textContent+=' ✓'}say(r.ok?'Saved. Press Next without photo for the next player.':'Could not save the photo.')};
+
+let ready=[];const tried=new Set();
+$('auto').onclick=async()=>{const b=$('auto');b.disabled=true;ready=[];$('batch').innerHTML='';$('saveall').hidden=true;
+  const todo=players.filter(([n,f])=>f&&!have[pslug(n)]&&!tried.has(n)).slice(0,25);
+  for(const [k,[name,file]] of todo.entries()){tried.add(name);say(`Loading ${k+1} of ${todo.length}: ${name}`);
+    try{const j=await(await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800&titles='+encodeURIComponent('File:'+file))).json();
+      const i=Object.values(j.query.pages)[0].imageinfo[0],m=i.extmetadata||{},lic=m.LicenseShortName?.value||'';if(!lic||/\b(nc|nd)\b/i.test(lic))continue;
+      const pic=await new Promise((ok,no)=>{const t=new Image();t.crossOrigin='anonymous';t.onload=()=>ok(t);t.onerror=no;t.src=i.thumburl});
+      const c=document.createElement('canvas');c.width=600;c.height=750;const z=Math.max(600/pic.width,750/pic.height);
+      c.getContext('2d').drawImage(pic,(600-pic.width*z)/2,0,pic.width*z,pic.height*z);
+      const who=new DOMParser().parseFromString(m.Artist?.value||'','text/html').body.textContent.trim(),image=c.toDataURL('image/jpeg',.82);
+      ready.push({slot:pslug(name),image,credit:`Photo: ${who||'see source'}, ${lic}, via Wikimedia Commons (cropped)`});
+      const l=document.createElement('label'),im=new Image(),box=document.createElement('input');im.src=image;box.type='checkbox';box.checked=true;l.append(im,box,' '+name);$('batch').append(l)}catch{}}
+  b.disabled=false;$('saveall').hidden=!ready.length;say(ready.length?`${ready.length} photos ready. Check each face, then save.`:'No more free photos found in this group. Press the button again.')};
+$('saveall').onclick=async()=>{const boxes=[...$('batch').querySelectorAll('input')],photos=ready.filter((_,i)=>boxes[i].checked);if(!photos.length)return say('Tick at least one photo.');
+  $('saveall').disabled=true;say('Saving…');const r=await fetch('/api/site',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({photos})});$('saveall').disabled=false;
+  if(!r.ok)return say('Could not save. Please try again.');photos.forEach(p=>have[p.slot]=1);$('batch').innerHTML='';$('saveall').hidden=true;list();size();say(photos.length+' photos saved.')};

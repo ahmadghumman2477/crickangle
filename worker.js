@@ -124,6 +124,12 @@ async function site(request,env){
     next.pages={...next.pages};const t=String(text||'').trim().slice(0,8000);
     if(t)next.pages[slot]=t;else delete next.pages[slot];
   }
+  if(Array.isArray(b.photos)){
+    next.photos={...next.photos};next.credits={...next.credits};
+    for(const p of b.photos.slice(0,30)){const data=typeof p.image==='string'&&p.image.startsWith('data:image/jpeg;base64,')?p.image.slice(23):null;
+      if(!data||data.length>6e5||!/^pg-p-[a-z0-9-]{1,38}$/.test(p.slot||''))continue;
+      await env.CACHE.put('img:slot-'+p.slot,data);next.photos[p.slot]=Date.now();next.credits[p.slot]=String(p.credit||'').slice(0,200)}
+  }
   if(b.photo!==undefined){
     const {slot,image}=b.photo||{};
     if(!['wtc','wc','otd','learn','rank','pred','quiz','tours','quote'].includes(slot)&&!/^pg-[a-z0-9-]{1,40}$/.test(slot))return json({error:'bad request'},400);
