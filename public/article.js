@@ -1,0 +1,4 @@
+(async()=>{const box=document.getElementById('ascores');if(!box)return;
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+try{const list=((await(await fetch('/api/all')).json()).data||[]).filter(m=>m.matchStarted).sort((a,b)=>(!!a.matchEnded)-(!!b.matchEnded)).slice(0,3);
+box.innerHTML=list.map(m=>`<a class="sc" href="/fixtures"><small>${m.matchEnded?'RESULT':'LIVE'} · ${e(m.name)}</small>${(m.teams||[]).map(t=>{const sc=(m.score||[]).filter(x=>String(x.inning||'').toLowerCase().startsWith(t.toLowerCase())).map(x=>`${x.r}/${x.w} (${x.o})`).join(' & ');return `<span><b>${e(t)}</b><i>${e(sc)}</i></span>`}).join('')}<small>${e(m.status)}</small></a>`).join('')||'<p>No live or recent matches right now.</p>'}catch{box.innerHTML='<p>Scores are not available right now.</p>'}})();

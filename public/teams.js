@@ -14,3 +14,5 @@ let n=0;for(const t of doc.querySelectorAll('table.wikitable')){if(n>=8)break;co
   let h=t.closest('div.mw-heading')||t,cap='';while(h&&!cap){const q=h.matches?.('h2,h3,h4,.mw-heading');if(q)cap=clean(h).replace(/\[edit\]/g,'');h=h.previousElementSibling||h.parentElement}
   out+=table(clean(t.caption||{textContent:''})||cap||'Record',rows.slice(0,13));n++}
 if(!out)throw 0;box.innerHTML='<h2>Records and statistics</h2>'+out}catch{box.innerHTML='<h2>Records and statistics</h2><p>These figures cannot be loaded right now. Please try again later.</p>'}})();
+
+if(typeof flag==='function')document.querySelectorAll('a.tm b').forEach(b=>b.insertAdjacentHTML('afterbegin',flag(b.textContent)));

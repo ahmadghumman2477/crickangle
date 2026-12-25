@@ -36,7 +36,7 @@ async function full(){
   const tb=p?.tables||{},has=c=>FM[g].some(([k])=>tb[c+'-'+k]);
   const cats=Object.entries(CATS).filter(([k])=>k==='team'||has(k));
   if(!cats.some(c=>c[0]===cat))cat='team';
-  const top=(kind,name,country,rating)=>`<div class="hl"><small>${kind}</small><div>${fl(country)}<b>${e(name)}</b></div><span>${label} rating ${e(rating)}</span></div>`;
+  const top=(kind,name,country,rating)=>`<a class="hl" href="${kind==='No. 1 team'?(g==='Men'?'/teams/'+name.toLowerCase().replace(/ /g,'-'):'/rankings?g=women'):'/players?name='+encodeURIComponent(name)}"><small>${kind}</small><div>${fl(country)}<b>${e(name)}</b></div><span>${label} rating ${e(rating)}</span></a>`;
   const high=[t?.teams?.[0]&&top('No. 1 team',t.teams[0].team,t.teams[0].team,t.teams[0].rating),
     ...[['bat','No. 1 batter'],['bowl','No. 1 bowler'],['all','No. 1 all-rounder']].map(([c,n])=>{const x=tb[c+'-'+f]?.[0];return x&&top(n,x.name,x.country,x.rating)})].filter(Boolean);
   const date=cat==='team'?t?.date:p?.date;

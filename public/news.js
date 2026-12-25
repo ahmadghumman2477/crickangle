@@ -53,12 +53,13 @@ async function load(q){try{return(await(await fetch('/api/news'+(q?'?q='+encodeU
       }
       const rest=list.filter(i=>!top.includes(i));
       // No view counts are collected, so the side list is our own choice of stories, not a "trending" claim
-      const chosen=rest.filter(i=>i.feat||i.hero),side=(chosen.length?chosen:rest).slice(0,5),sideName=chosen.length?'Editor’s picks':'More to read';
+      const chosen=rest.filter(i=>i.feat||i.hero),side=list.filter(i=>i!==top[0]).sort((a,b)=>(!!b.feat)-(!!a.feat)).slice(0,5),sideName=chosen.length?'Editor’s picks':'More to read';
       nfeat.innerHTML=top.length?`<div class="nfeat" data-n="${top.length}" data-side="${side.length?1:0}">${big(top[0],'lead-story')}${top.length>1?`<div class="seconds">${top.slice(1).map(i=>big(i,'second')).join('')}</div>`:''}${side.length?`<aside class="picks"><h2>★ ${sideName}</h2><ol>${side.map(i=>`<li><a href="/story/${i.id}">${pic(i)}</div><span>${esc(i.title)}</span></a></li>`).join('')}</ol></aside>`:''}</div>`:'';
       title.textContent=word?`Results for “${word}”`:cat?cat+' news':'Latest Cricket News';
-      nl.innerHTML=rest.slice(0,shown).map(card).join('')||`<p class="empty">${top.length?'No more stories here yet.':'No stories found.'}</p>`;
-      qs('#ngrid').hidden=!word&&top.length>0&&!rest.length;
-      more.hidden=rest.length<=shown;
+      const grid=rest.length<3?list.filter(i=>i!==top[0]):rest;
+      nl.innerHTML=grid.slice(0,shown).map(card).join('')||`<p class="empty">${top.length?'No more stories here yet.':'No stories found.'}</p>`;
+      qs('#ngrid').hidden=!word&&top.length>0&&!grid.length;
+      more.hidden=grid.length<=shown;
     };
     const draw=()=>{chips.innerHTML=['',...cats].map((c,i)=>`<button type="button" data-i="${i}" class="${c===cat?'on':''}" aria-pressed="${c===cat}">${c?esc(c):'All News'}</button>`).join('');chips.querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=['',...cats][b.dataset.i];shown=10;draw();show()})};
     more.onclick=()=>{shown+=10;show()};

@@ -53,5 +53,6 @@
   }
   el('hpform').onsubmit=e=>{e.preventDefault();const q=el('hpq').value.trim();if(q)show(q,true)};
   const STARS=['Babar Azam','Virat Kohli','MS Dhoni','Joe Root','Steve Smith','Rohit Sharma','Ben Stokes','Kane Williamson','Jasprit Bumrah','Pat Cummins','Shaheen Afridi','Rashid Khan'];
-  const star=()=>STARS[Math.floor(Date.now()/72e5)%STARS.length];let now=star();show(now,true);setInterval(()=>{if(star()!==now){now=star();show(now,true)}},60000);
+  let wk=[];site.then(s=>wk=s?.week||[]);
+  const star=()=>wk[new Date().getDay()]?.player||STARS[Math.floor(Date.now()/72e5)%STARS.length];let now=star();show(now,true);setInterval(()=>{if(star()!==now){now=star();show(now,true)}},60000);
 })();
