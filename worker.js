@@ -68,6 +68,16 @@ const APP = {
     if (p === '/api/match') return manualMatch(request, env);
     if (p === '/api/tours' && env.CACHE) return tours(env);
     if (p === '/api/tour' && env.CACHE) return tour(request, env);
+    if (p === '/api/plan') {
+      if (!authed(request, env)) return new Response('{}', { status: 401 });
+      if (request.method === 'POST') {
+        const b = await request.json().catch(() => null);
+        if (!b || !Array.isArray(b.items)) return new Response('{}', { status: 400 });
+        const s = (v, n) => String(v || '').slice(0, n);
+        await env.CACHE.put('site:plan', JSON.stringify(b.items.slice(-600).map(i => ({ id: s(i.id, 20), date: s(i.date, 10), time: s(i.time, 5), type: s(i.type, 30), topic: s(i.topic, 160), note: s(i.note, 1000), status: s(i.status, 20), link: s(i.link, 300), weekly: !!i.weekly }))));
+      }
+      return new Response((await env.CACHE.get('site:plan')) || '[]', { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
     if (p === '/api/site') return site(request, env);
     if (p === '/api/newsquiz') return newsquiz(request, env);
     if (p === '/api/ss' && request.method === 'GET') return ssProbe(request, env);
@@ -132,6 +142,8 @@ async function site(request,env){
       await env.CACHE.put('img:slot-'+p.slot,data);next.photos[p.slot]=Date.now();next.credits[p.slot]=String(p.credit||'').slice(0,200)}
   }
   if(Array.isArray(b.week))next.week=b.week.slice(0,7).map(d=>({player:String(d?.player||'').slice(0,60),quote:String(d?.quote||'').slice(0,240),by:String(d?.by||'').slice(0,60),fact:String(d?.fact||'').slice(0,300)}));
+  if(b.credit?.slot&&next.photos?.[b.credit.slot])next.credits={...next.credits,[b.credit.slot]:String(b.credit.text||'').slice(0,200)};
+  if(b.layout){const l=x=>(Array.isArray(x)?x:[]).slice(0,30).map(v=>String(v).slice(0,40));next.layout={order:l(b.layout.order),hidden:l(b.layout.hidden)}}
   if(b.photo!==undefined){
     const {slot,image}=b.photo||{};
     if(!['wtc','wc','otd','learn','rank','pred','quiz','tours','quote'].includes(slot)&&!/^pg-[a-z0-9-]{1,40}$/.test(slot))return json({error:'bad request'},400);
@@ -163,8 +175,8 @@ async function news(request,env,url){
     const share=`<div class="share"><a href="https://wa.me/?text=${text}%20${link}" target="_blank" rel="noopener">WhatsApp</a><a href="https://x.com/intent/post?text=${text}&url=${link}" target="_blank" rel="noopener">Share on X</a><a href="https://www.facebook.com/sharer/sharer.php?u=${link}" target="_blank" rel="noopener">Facebook</a><button type="button" data-copy>Copy link</button></div>`;
     const rest=more.length>3?more.slice(3):more;
     const related=rest.length?`<section class="mores"><h2>More stories</h2><div class="mgrid">${rest.map(i=>`<a class="card" href="/story/${i.id}">${thumb(i)}<small>${esc(i.category)}</small><h3>${esc(i.title)}</h3><small>${day(i.at)}</small></a>`).join('')}</div></section>`:'';
-    const body=a?`<article class="story"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/news">News</a> › ${esc(a.category)}</nav><span class="tag">${esc(a.category)}</span><h1>${esc(a.title)}</h1>${a.summary?`<p class="stand">${esc(a.summary)}</p>`:''}<div class="byline"><span>${a.author?'By '+esc(a.author)+' · ':''}${day(a.at)} · ${Math.max(1,Math.round(a.body.split(/\s+/).length/220))} min read</span>${share}</div><div class="agrid"><div class="amain">${a.img?`<img src="/api/img/${a.id}" alt="${esc(a.title)}" style="max-width:100%;border-radius:8px">${a.credit?`<small>Photo: ${esc(a.credit)}</small>`:''}`:''}${a.body.split(/\n\s*\n/).map(x=>`<p>${esc(x)}</p>`).join('')}${(a.players||[]).length?`<div class="card"><h2>Find out more about ${a.players.length>1?'these players':'this player'}</h2><p>${a.players.map(n=>`<a class="btn" href="/players?name=${encodeURIComponent(n)}">${esc(n)}</a>`).join(' ')}</p></div>`:''}<aside class="disc"><b>Disclaimer:</b> Pictures are used for illustration and editorial purposes only, and all rights belong to their respective owners. Information is gathered from publicly available sources, including the internet, and may change after publication. Found a mistake or want an image removed? Email <a href="mailto:contact@crickangle.com">contact@crickangle.com</a>. See our <a href="/disclaimer">Disclaimer</a> and <a href="/editorial-policy">Editorial Policy</a>.</aside>${share}</div>${side}</div>${related}</article>`:'<article><h1>Story not found</h1><p><a href="/news">Back to news</a></p></article>';
-    const page=shell.replace(/<main class="w">[\s\S]*<\/main>/,()=>`<main class="w">${body}</main>`).replace(/<title>.*?<\/title>/,()=>`<title>${esc(a?a.title:'Not found')} | CrickAngle</title>`).replace(/<meta name="description" content="[^"]*">/,()=>`<meta name="description" content="${esc(a?a.summary:'')}">`).replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${esc(a?a.title:'Not found')}">`).replace(/<meta property="og:description" content="[^"]*">/,()=>`<meta property="og:description" content="${esc(a?a.summary:'')}">`).replace('https://crickangle.com/og.png',()=>a&&a.img?url.origin+'/api/img/'+a.id:'https://crickangle.com/og.png');
+    const body=a?`<article class="story"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/news">News</a> › ${esc(a.category)}</nav><span class="tag">${esc(a.category)}</span><h1>${esc(a.title)}</h1>${a.summary?`<p class="stand">${esc(a.summary)}</p>`:''}<div class="byline"><span>${a.author?'By '+esc(a.author)+' · ':''}${day(a.at)} · ${Math.max(1,Math.round(a.body.split(/\s+/).length/220))} min read</span>${share}</div><div class="agrid"><div class="amain">${a.img?`<img src="/api/img/${a.id}" alt="${esc(a.alt||a.title)}" style="max-width:100%;border-radius:8px">${a.credit?`<small>Photo: ${esc(a.credit)}</small>`:''}`:''}${a.body.split(/\n\s*\n/).map(x=>`<p>${esc(x)}</p>`).join('')}${(a.players||[]).length?`<div class="card"><h2>Find out more about ${a.players.length>1?'these players':'this player'}</h2><p>${a.players.map(n=>`<a class="btn" href="/players?name=${encodeURIComponent(n)}">${esc(n)}</a>`).join(' ')}</p></div>`:''}<aside class="disc"><b>Disclaimer:</b> Pictures are used for illustration and editorial purposes only, and all rights belong to their respective owners. Information is gathered from publicly available sources, including the internet, and may change after publication. Found a mistake or want an image removed? Email <a href="mailto:contact@crickangle.com">contact@crickangle.com</a>. See our <a href="/disclaimer">Disclaimer</a> and <a href="/editorial-policy">Editorial Policy</a>.</aside>${share}</div>${side}</div>${related}</article>`:'<article><h1>Story not found</h1><p><a href="/news">Back to news</a></p></article>';
+    const page=shell.replace(/<main class="w">[\s\S]*<\/main>/,()=>`<main class="w">${body}</main>`).replace(/<title>.*?<\/title>/,()=>`<title>${esc(a?(a.seoTitle||a.title):'Not found')} | CrickAngle</title>`).replace(/<meta name="description" content="[^"]*">/,()=>`<meta name="description" content="${esc(a?(a.desc||a.summary):'')}">`).replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${esc(a?a.title:'Not found')}">`).replace(/<meta property="og:description" content="[^"]*">/,()=>`<meta property="og:description" content="${esc(a?a.summary:'')}">`).replace('https://crickangle.com/og.png',()=>a&&a.img?url.origin+'/api/img/'+a.id:'https://crickangle.com/og.png');
     const tagged=page.replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${esc(a?a.title:'Not found')}">`).replace(/<meta property="og:description" content="[^"]*">/,()=>`<meta property="og:description" content="${esc(a?a.summary:'')}">`).replace('https://crickangle.com/og.png',()=>a&&a.img?url.origin+'/api/img/'+a.id:'https://crickangle.com/og.png');
     return new Response(tagged,{status:a?200:404,headers:{'content-type':'text/html;charset=utf-8'}});
   }
@@ -183,7 +195,7 @@ async function news(request,env,url){
     if(!b.title||!b.body||!b.summary)return json({error:'Headline, summary and story are required'},400);
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,4),when=goLive(b.publishAt,Date.now()),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:when,draft:!!b.draft,img:!!img,hero:!!b.hero,feat:!!b.feat,fx:num(b.fx),fy:num(b.fy),credit:String(b.credit||'').slice(0,80),author:String(b.author||'').slice(0,60),players:(Array.isArray(b.players)?b.players:[]).slice(0,6).map(x=>String(x).slice(0,60)),read:readMins(b.body)};
+    const item={id,title:String(b.title).slice(0,160),category:String(b.category||'News').slice(0,30),summary:String(b.summary).slice(0,300),at:when,draft:!!b.draft,img:!!img,hero:!!b.hero,feat:!!b.feat,fx:num(b.fx),fy:num(b.fy),credit:String(b.credit||'').slice(0,80),author:String(b.author||'').slice(0,60),players:(Array.isArray(b.players)?b.players:[]).slice(0,6).map(x=>String(x).slice(0,60)),seoTitle:String(b.seoTitle||'').slice(0,70),desc:String(b.desc||'').slice(0,160),tags:String(b.tags||'').slice(0,200),alt:String(b.alt||'').slice(0,160),read:readMins(b.body)};
     await env.CACHE.put('news:'+id,JSON.stringify({...item,body:String(b.body).slice(0,30000)}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify([item,...await readIndex(env)].sort((x,y)=>y.at-x.at)));
@@ -194,7 +206,7 @@ async function news(request,env,url){
     if(!old)return json({error:'not found'},404);
     const b=await request.json(),img=typeof b.image==='string'&&b.image.startsWith('data:image/jpeg;base64,')?b.image.slice(23):null;
     if(img&&img.length>2e6)return json({error:'Image too large'},400);
-    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:goLive(b.publishAt,(b.draft===false&&old.draft)||(b.publishAt===''&&old.at>Date.now())?Date.now():old.at),draft:b.draft!==undefined?!!b.draft:!!old.draft,img:old.img||!!img,hero:!!b.hero,feat:b.feat!==undefined?!!b.feat:old.feat,fx:b.fx!=null?num(b.fx):old.fx,fy:b.fy!=null?num(b.fy):old.fy,credit:b.credit!=null?String(b.credit).slice(0,80):old.credit,author:b.author!=null?String(b.author).slice(0,60):old.author,players:Array.isArray(b.players)?b.players.slice(0,6).map(x=>String(x).slice(0,60)):old.players,read:readMins(b.body!=null?b.body:old.body)};
+    const meta={id,title:String(b.title||old.title).slice(0,160),category:String(b.category||old.category).slice(0,30),summary:String(b.summary||old.summary).slice(0,300),at:goLive(b.publishAt,(b.draft===false&&old.draft)||(b.publishAt===''&&old.at>Date.now())?Date.now():old.at),draft:b.draft!==undefined?!!b.draft:!!old.draft,img:old.img||!!img,hero:!!b.hero,feat:b.feat!==undefined?!!b.feat:old.feat,fx:b.fx!=null?num(b.fx):old.fx,fy:b.fy!=null?num(b.fy):old.fy,credit:b.credit!=null?String(b.credit).slice(0,80):old.credit,author:b.author!=null?String(b.author).slice(0,60):old.author,seoTitle:b.seoTitle?String(b.seoTitle).slice(0,70):old.seoTitle,desc:b.desc?String(b.desc).slice(0,160):old.desc,tags:b.tags?String(b.tags).slice(0,200):old.tags,alt:b.alt?String(b.alt).slice(0,160):old.alt,players:Array.isArray(b.players)?b.players.slice(0,6).map(x=>String(x).slice(0,60)):old.players,read:readMins(b.body!=null?b.body:old.body)};
     await env.CACHE.put('news:'+id,JSON.stringify({...meta,body:b.body!=null?String(b.body).slice(0,30000):old.body}));
     if(img)await env.CACHE.put('img:'+id,img);
     await env.CACHE.put('news:index',JSON.stringify((await readIndex(env)).map(i=>i.id===id?meta:i).sort((x,y)=>y.at-x.at)));
@@ -548,8 +560,24 @@ export default {
   async fetch(request,env,ctx){
     const key=request.headers.get('x-admin');let k;
     if(key&&env.CACHE){k='bf:'+await ipHash(request);if((Number(await env.CACHE.get(k))||0)>=10)return json({error:'Too many wrong passwords. Please try again in 15 minutes.'},429)}
+    const path=new URL(request.url).pathname;
+    if(path==='/api/safety'){
+      if(!env.ADMIN_PASSWORD||key!==env.ADMIN_PASSWORD){if(key&&env.CACHE)await env.CACHE.put(k,String((Number(await env.CACHE.get(k))||0)+1),{expirationTtl:900});return json({error:'no'},401)}
+      const get=async n=>await env.CACHE.get(n,'json');
+      if(new URL(request.url).searchParams.has('backup')){
+        const index=(await get('news:index'))||[],stories=[];
+        for(const i of index.slice(0,400))stories.push(await get('news:'+i.id));
+        const data={made:new Date().toISOString(),index,stories};
+        for(const n of ['site:settings','site:plan','msg:list','poll:list','nq:current','match:manual'])data[n]=await get(n);
+        return new Response(JSON.stringify(data),{headers:{'content-type':'application/json','cache-control':'no-store'}})
+      }
+      return new Response(JSON.stringify((await get('site:log'))||[]),{headers:{'content-type':'application/json','cache-control':'no-store'}})
+    }
     const res=await APP.fetch(request,env,ctx);
     if(key&&env.CACHE&&res.status===401)await env.CACHE.put(k,String((Number(await env.CACHE.get(k))||0)+1),{expirationTtl:900});
+    if(key&&res.ok&&env.CACHE&&request.method!=='GET'){
+      try{const log=(await env.CACHE.get('site:log','json'))||[];log.unshift({at:Date.now(),what:request.method+' '+path});await env.CACHE.put('site:log',JSON.stringify(log.slice(0,100)))}catch{}
+    }
     return res;
   }
 };
