@@ -5,4 +5,4 @@ $('days').innerHTML=[1,2,3,4,5,6,0].map(d=>`<fieldset class="card" data-d="${d}"
 document.querySelectorAll('[data-d]').forEach(f=>K.forEach(([k])=>f.querySelector(`[name=${k}]`).value=w[f.dataset.d]?.[k]||''))}
 $('lg').onsubmit=e=>{e.preventDefault();sessionStorage.pw=$('pw').value;go()};if(sessionStorage.pw)go();
 $('save').onclick=async()=>{const week=[];document.querySelectorAll('[data-d]').forEach(f=>week[f.dataset.d]=Object.fromEntries(K.map(([k])=>[k,f.querySelector(`[name=${k}]`).value.trim()])));const r=await fetch('/api/site',{method:'POST',headers:{...H(),'content-type':'application/json'},body:JSON.stringify({week})});$('msg').textContent=r.ok?'Week saved.':'Could not save. If you hit the daily storage limit, try tomorrow.'};
-</script></body></html>
+</script><script src="/idle.js"></script></body></html>

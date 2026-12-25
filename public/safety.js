@@ -1,0 +1,6 @@
+const $=i=>document.getElementById(i),H=()=>({'x-admin':sessionStorage.pw||''}),say=t=>$('msg').textContent=t;
+async function open_(){const r=await fetch('/api/safety',{headers:H()});if(!r.ok){say(r.status===429?'Too many wrong passwords. Wait 15 minutes.':sessionStorage.pw?'Wrong password.':'');return}say('');$('lg').hidden=true;$('app').hidden=false;
+const names={news:'Story saved or removed',site:'Site settings or photos changed',plan:'Calendar changed',messages:'Message updated'},log=await r.json();
+$('log').innerHTML='';for(const x of log){const l=document.createElement('li'),p=x.what.split(' ')[1];l.textContent=`${new Date(x.at).toLocaleString('en-GB')}: ${names[p.split('/')[2]]||x.what}`;$('log').append(l)}if(!log.length)$('log').textContent='No changes recorded yet.'}
+$('lg').onsubmit=e=>{e.preventDefault();sessionStorage.pw=$('pw').value;open_()};if(sessionStorage.pw)open_();
+$('dl').onclick=async()=>{const r=await fetch('/api/safety?backup',{headers:H()});if(!r.ok)return say('Could not make the backup.');const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=`crickangle-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();say('Backup downloaded.')};
