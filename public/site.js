@@ -23,3 +23,5 @@ document.querySelector('header nav a[href="/players"]')?.insertAdjacentHTML('aft
 document.querySelector('footer .base')?.insertAdjacentHTML('beforeend','<a href="/photo-credits">Photo credits</a>');
 
 document.querySelector('header nav a[href="/predictions"]')?.insertAdjacentHTML('beforebegin','<a href="/teams">Teams</a>');
+
+document.querySelector('header nav a[href="/predictions"]')?.insertAdjacentHTML('beforebegin','<a href="/tournaments">Tournaments</a>');

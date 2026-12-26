@@ -1,3 +1,4 @@
+(()=>{
 const TOTAL={Australia:22,England:21,India:18,'New Zealand':16,'South Africa':14,'West Indies':14,Pakistan:13,'Sri Lanka':12,Bangladesh:12};
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let rows=[];
@@ -43,3 +44,5 @@ fetch('https://en.wikipedia.org/w/api.php?format=json&origin=*&action=parse&prop
   $('wt').innerHTML='<div class="scroll"><table class="stats"><tr><th>#</th><th>Team</th><th>Played</th><th>Won</th><th>Lost</th><th>Drawn</th><th>Points</th><th>PCT</th></tr>'+rows.map((r,i)=>`<tr${i<2?' class="q"':''}><td>${i+1}</td><td>${fl(r.n)}<b>${r.n}</b></td>${[r.p,r.w,r.l,r.d,r.pts].map(v=>`<td>${esc(v)}</td>`).join('')}<td><strong>${esc(r.pct)}%</strong><span class="rbar"><em style="width:${+r.pct||0}%"></em></span></td></tr>`).join('')+'</table></div>';
   $('upd').textContent='Loaded '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});race();overview();pick();
 }).catch(()=>{rows=[];$('wt').textContent='The points table cannot be loaded right now. You can still use the calculator.';$('wq').textContent='The chart needs the points table.';if(!list.length)$('ws').textContent='The schedule cannot be loaded right now.'});
+
+})();
