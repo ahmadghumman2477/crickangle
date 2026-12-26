@@ -45,7 +45,7 @@ async function frame(env,url,{title,desc,body,image,status=200}){
   const shell=await (await env.ASSETS.fetch(new URL('/about',url))).text();
   const t=esc(title),d=esc(String(desc||'').slice(0,160)),self=esc(url.origin+url.pathname);
   const html=shell
-    .replace(/<main class="w">[\s\S]*<\/main>/,()=>`<main class="w">${body}</main>`)
+    .replace(/<main[^>]*>[\s\S]*<\/main>/,()=>`<main id="main" class="w">${body}</main>`)
     .replace(/<title>.*?<\/title>/,()=>`<title>${t} | CrickAngle</title><link rel="canonical" href="${self}">`)
     .replace(/<meta name="description" content="[^"]*">/,()=>`<meta name="description" content="${d}">`)
     .replace(/<meta property="og:title" content="[^"]*">/,()=>`<meta property="og:title" content="${t}">`)
