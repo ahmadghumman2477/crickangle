@@ -141,7 +141,8 @@ async function site(request,env){
       if(!data||data.length>6e5||!/^(pg-[pt]-[a-z0-9-]{1,38}|wtc|wc|otd|learn|rank|pred|quiz|tours|quote)$/.test(p.slot||''))continue;
       await env.CACHE.put('img:slot-'+p.slot,data);next.photos[p.slot]=Date.now();next.credits[p.slot]=String(p.credit||'').slice(0,200)}
   }
-  if(Array.isArray(b.week))next.week=b.week.slice(0,7).map(d=>({player:String(d?.player||'').slice(0,60),quote:String(d?.quote||'').slice(0,240),by:String(d?.by||'').slice(0,60),fact:String(d?.fact||'').slice(0,300)}));
+  if(Array.isArray(b.week))next.week=b.week.slice(0,7).map(d=>({player:String(d?.player||'').slice(0,60),quote:String(d?.quote||'').slice(0,240),by:String(d?.by||'').slice(0,60),fact:String(d?.fact||'').slice(0,300),why:String(d?.why||'').slice(0,500),factTitle:String(d?.factTitle||'').slice(0,100),factDetail:String(d?.factDetail||'').slice(0,800)}));
+  if(b.weekOf)next.weekOf=String(b.weekOf).slice(0,10);
   if(b.credit?.slot&&next.photos?.[b.credit.slot])next.credits={...next.credits,[b.credit.slot]:String(b.credit.text||'').slice(0,200)};
   if(b.layout){const l=x=>(Array.isArray(x)?x:[]).slice(0,30).map(v=>String(v).slice(0,40));next.layout={order:l(b.layout.order),hidden:l(b.layout.hidden)}}
   if(b.photo!==undefined){
@@ -340,7 +341,7 @@ async function reply(request,env){
   if(!env.RESEND_API_KEY)return json({error:'Sending is not switched on yet. Add RESEND_API_KEY in Cloudflare (see the setup steps).'},503);
   const quoted=String(m.message).split('\n').map(l=>'> '+l).join('\n');
   try{
-    const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:'CrickAngle <contact@crickangle.com>',to:[m.email],reply_to:'contact@crickangle.com',subject:'Re: '+m.subject,text:text+'\n\n--\nCrickAngle\ncrickangle.com\n\nOn '+new Date(m.at).toUTCString()+', '+m.name+' wrote:\n'+quoted})});
+    const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:'CrickAngle <contact@crickangle.com>',to:[m.email],reply_to:'contact@crickangle.com',subject:'Re: '+m.subject,html:((t)=>`<div style="background:#f5f7fa;padding:24px 12px;font-family:Arial,sans-serif"><div style="max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e1e6eb"><div style="background:#071827;padding:18px 24px;border-bottom:4px solid #36BDF2;color:#fff;font-size:24px;font-weight:bold;font-style:italic">CRICK<span style="color:#36BDF2">/</span>ANGLE<div style="font-size:12px;font-style:normal;font-weight:normal;color:#9fb3c2">Cricket, through your angle</div></div><div style="padding:24px;color:#17212b;font-size:15px;line-height:1.6;white-space:pre-wrap">${t.replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';')}</div><div style="padding:16px 24px;background:#f5f7fa;font-size:12px;color:#687582"><a href="https://crickangle.com" style="color:#1186bd">crickangle.com</a> · contact@crickangle.com</div></div></div>`)(String(text+'\n\n--\nCrickAngle\ncrickangle.com\n\nOn '+new Date(m.at).toUTCString()+', '+m.name+' wrote:\n'+quoted)),text:text+'\n\n--\nCrickAngle\ncrickangle.com\n\nOn '+new Date(m.at).toUTCString()+', '+m.name+' wrote:\n'+quoted})});
     if(!r.ok)throw 0;
     m.replied=true;m.reply=text;m.repliedAt=Date.now();
     await env.CACHE.put('msg:list',JSON.stringify(list));
