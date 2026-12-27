@@ -1,0 +1,29 @@
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+$('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('header nav').classList.toggle('open'));
+$$('header details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)$$('header details').forEach(x=>{if(x!==d)x.open=false})}));
+document.addEventListener('click',e=>{if(!e.target.closest('header details')||e.target.closest('header details a'))$$('header details').forEach(d=>d.open=false);
+  const c=e.target.closest('[data-copy]');if(c){navigator.clipboard.writeText(location.href);c.textContent='Link copied'}});
+$$('header nav>a').forEach(a=>{if(a.pathname===location.pathname)a.className='on'});
+if(location.pathname.startsWith('/fixtures'))$('header nav summary').className='on';
+$('#theme').onclick=()=>{const d=document.documentElement,t=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=t;try{localStorage.setItem('theme',t)}catch{}};
+let qt;$('#q').oninput=e=>{clearTimeout(qt);const v=e.target.value.trim(),h=$('#hits');qt=setTimeout(async()=>{if(!v){h.innerHTML='';return}try{const r=await(await fetch('/api/news?q='+encodeURIComponent(v))).json();const safe=v.replace(/[<>&"]/g,''),team=['India','Pakistan','Australia','England','South Africa','New Zealand','Sri Lanka','Bangladesh','Afghanistan','Ireland','West Indies','Zimbabwe'].find(t=>t.toLowerCase().startsWith(v.toLowerCase()));h.innerHTML=(team?`<p><a href="/fixtures?team=${encodeURIComponent(team)}#schedule"><b>${team}</b> fixtures</a></p>`:'')+`<p><a href="/players?q=${encodeURIComponent(v)}">Player stats: <b>${safe}</b></a></p>`+r.items.slice(0,5).map(s=>`<p><a href="/story/${s.id}">${s.title.replace(/[<>&]/g,'')}</a></p>`).join('')}catch{h.textContent='Search unavailable'}},250)};
+fetch('/api/site').then(r=>r.ok?r.json():null).then(s=>{if(!s)return;
+  if(s.breaking){const link=s.link||(s.breakingStory?'/breaking':''),bar=document.createElement(link?'a':'div');bar.className='breaking';if(link)bar.href=link;const tag=document.createElement('b');tag.textContent='Breaking';bar.append(tag,' '+s.breaking);const all=document.createElement('span');all.textContent=link?'Read full story →':'';bar.append(all);$('header').after(bar)}
+  const pl=$('#player');if(pl&&s.player){const p=s.player,add=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;pl.append(x);return x};
+    pl.textContent='';add('h4','Player spotlight');if(p.img){const i=add('img','');i.src='/api/img/player?v='+p.v;i.alt=p.name}add('h3',p.name);if(p.team)add('small',p.team);if(p.note)add('p',p.note);if(p.credit)add('small','Photo: '+p.credit,'credit');add('span','View profile →','view');pl.classList.toggle('has-photo',!!p.img);pl.hidden=false}
+  const day=(s.week||[])[new Date().getDay()]||{};if(day.quote){s.quote=day.quote;s.quoteBy=day.by}
+  if(day.fact){const f=$('#fact');if(f){const put=()=>{if(f.dataset.w)return;f.dataset.w=1;f.innerHTML='<h4>Fact of the day</h4><p></p>';f.querySelector('p').textContent=day.fact;if(day.factTitle)f.querySelector('h4').textContent=day.factTitle;if(day.factDetail){const m=document.createElement('p');m.textContent=day.factDetail;f.append(m)}f.removeAttribute('href')};f.childElementCount?put():new MutationObserver((_,o)=>{o.disconnect();put()}).observe(f,{childList:true})}}
+  const q=$('#quote');if(q&&s.quote){q.querySelector('p').textContent='“'+s.quote+'”';q.querySelector('span').textContent=s.quoteBy||'';q.hidden=false}
+}).catch(()=>{});
+
+document.querySelectorAll('a[href="/fixtures#events"]').forEach(a=>a.insertAdjacentHTML('afterend','<a href="/world-test-championship">Test Championship</a>'));
+
+document.querySelector('header nav a[href="/players"]')?.insertAdjacentHTML('afterend','<a href="/world-test-championship" title="World Test Championship">WTC</a>');
+
+document.querySelector('footer .base')?.insertAdjacentHTML('beforeend','<a href="/photo-credits">Photo credits</a>');
+
+document.querySelector('header nav a[href="/predictions"]')?.insertAdjacentHTML('beforebegin','<a href="/teams">Teams</a>');
+
+document.querySelector('header nav a[href="/predictions"]')?.insertAdjacentHTML('beforebegin','<a href="/tournaments">Tournaments</a>');
+
+fetch('/api/site').then(r=>r.json()).then(s=>{const d=(s.week||[])[new Date().getDay()];if(!d?.why||!d.player)return;const put=()=>{const p=document.querySelector('.pimg');if(!p||document.getElementById('why'))return;const b=document.createElement('div');b.id='why';b.className='card';const t=document.createElement('p'),a=document.createElement('a');t.textContent=d.why;a.href='/players?name='+encodeURIComponent(d.player);a.textContent='See '+d.player+'’s full stats →';b.append(t,a);p.parentElement.after(b)};put();new MutationObserver(put).observe(document.body,{childList:true,subtree:true})}).catch(()=>{});
