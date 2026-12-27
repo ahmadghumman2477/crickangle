@@ -9,7 +9,8 @@ export async function onRequestGet({request,env,params}){
   if(needsId&&!/^[0-9a-f-]{36}$/i.test(id))return json({error:'bad id'},400);
   const key='v2:'+endpoint+(needsId?':'+id:'');
   const saved=await env.CACHE.get(key,'json');
-  if(saved&&Date.now()-saved.at<ttl*1000)return json(saved);
+  const keep=saved&&params.type==='card'&&saved.data?.matchEnded?30*24*HOUR:ttl;
+  if(saved&&Date.now()-saved.at<keep*1000)return json(saved);
   const fallback=()=>saved?json({...saved,stale:true}):json({error:'unavailable'},503);
   const day='calls:'+new Date().toISOString().slice(0,10);
   let calls=Number(await env.CACHE.get(day))||0;
@@ -24,6 +25,7 @@ export async function onRequestGet({request,env,params}){
       u.searchParams.set(needsId?'id':'offset',needsId?id:String(off));
       const r=await (await fetch(u)).json();
       if(r.status!=='success'||!r.data)throw new Error('api');
+      if(r.info?.hitsToday>calls){calls=r.info.hitsToday;await env.CACHE.put(day,String(calls),{expirationTtl:2*24*HOUR})}
       if(needsId){data=r.data;break}
       if(r.info&&r.info.totalRows)total=r.info.totalRows;
       data=data.concat(r.data);

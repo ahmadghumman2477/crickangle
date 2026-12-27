@@ -1,0 +1,5 @@
+// Bottom bar for the Studio on phones
+(()=>{const items=[['/quick','⚡','Post'],['/admin#write','✎','Write'],['/photos','▣','Photos'],['/week','▦','Week'],['/admin','☰','Admin']],bar=document.createElement('nav');bar.id='appbar';bar.setAttribute('aria-label','Studio shortcuts');
+for(const [u,i,t] of items){const a=document.createElement('a');a.href=u;a.innerHTML='<b aria-hidden="true">'+i+'</b>'+t;if(location.pathname+location.hash===u)a.className='on';bar.append(a)}
+const css=document.createElement('style');css.textContent='#appbar{display:none}@media(max-width:860px){#appbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;background:#071827;padding-bottom:env(safe-area-inset-bottom,0px)}#appbar a{display:grid;justify-items:center;gap:2px;padding:9px 0;color:#cfdae4;text-decoration:none;font-size:12px}#appbar b{font-size:20px;line-height:1}#appbar a.on{color:#36BDF2}body{padding-bottom:80px}input,select,textarea{font-size:16px}}';
+document.head.append(css);document.body.append(bar)})();
