@@ -112,11 +112,20 @@ async function tourView(k){
 }
 async function cardView(id){
   const [all,card]=await Promise.all([getJson('/api/all'),/^[0-9a-f-]{36}$/i.test(id)?getJson('/api/card?id='+id):null]);
-  const m=(all?.data||[]).find(x=>x.id===id),d=card?.data,inns=d?.scorecard||[];
-  if(!m&&!d)return '<p>This match is no longer in the feed.</p>';
-  return (m?`<div class="matchhead">${matchCard(m)}</div>`:`<div class="series"><h3>${e(d.name)}</h3><p class="mc-res">${e(d.status)}</p></div>`)+
-    (inns.length?inns.map(i=>`<h3>${e(i.inning)}</h3>`+table(['Batter','R','B','4s','6s'],(i.batting||[]).map(b=>[b.batsman?.name,b.r,b.b,b['4s'],b['6s']]))+table(['Bowler','O','M','R','W'],(i.bowling||[]).map(b=>[b.bowler?.name,b.o,b.m,b.r,b.w]))).join('')
-    :`<p class="note">${m&&!m.matchStarted&&!m.matchEnded?'The scorecard appears here after the match starts.':'The full batting and bowling card is not available for this match. The latest score is shown above.'}</p>`);
+  const m=(all?.data||[]).find(x=>x.id===id),d=card?.data,info=d||m;
+  if(!info)return '<p class="note">This match could not be loaded. <a href="/fixtures">Back to all matches</a></p>';
+  const inns=d?.scorecard||[],live=(info.matchStarted??m?.matchStarted)&&!(info.matchEnded??m?.matchEnded),v=x=>e(x??'–'),who=p=>p?.name?`<a href="/players?name=${encodeURIComponent(p.name)}">${e(p.name)}</a>`:'–';
+  const score=t=>(info.score||[]).filter(x=>String(x.inning||'').toLowerCase().startsWith(t.toLowerCase())&&!String(x.inning).includes(',')).map(x=>`${v(x.r)}/${v(x.w)} <small>(${v(x.o)})</small>`).join(' & ');
+  const table=(head,rows)=>`<div class="scroll"><table class="stats mt"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  const full=inns.map(i=>`<h3>${e(i.inning||'Innings')}</h3>`+table(['Batter','R','B','4s','6s','SR'],(i.batting||[]).map(b=>[`${who(b.batsman)}<small>${e(b['dismissal-text']||b.dismissal||'')}</small>`,`<b>${v(b.r)}</b>`,v(b.b),v(b['4s']),v(b['6s']),v(b.sr)]))+table(['Bowler','O','M','R','W','NB','WD','Econ'],(i.bowling||[]).map(b=>[who(b.bowler),v(b.o),v(b.m),v(b.r),`<b>${v(b.w)}</b>`,v(b.nb),v(b.wd),v(b.eco)]))).join('');
+  const best=inns.map(i=>{const bat=[...(i.batting||[])].sort((x,y)=>(y.r||0)-(x.r||0)).slice(0,3),bowl=[...(i.bowling||[])].sort((x,y)=>(y.w||0)-(x.w||0)||(x.r||0)-(y.r||0)).slice(0,3);
+    return `<div class="card"><h3>${e(i.inning||'Innings')}</h3>${bat.map(b=>`<p>${who(b.batsman)} <b>${v(b.r)}</b> <small>off ${v(b.b)}</small></p>`).join('')}<hr>${bowl.map(b=>`<p>${who(b.bowler)} <b>${v(b.w)}/${v(b.r)}</b> <small>in ${v(b.o)} overs</small></p>`).join('')}</div>`}).join('');
+  const none='<p class="note">The batting and bowling card is not available for this match from our score feed.</p>';
+  const facts=[['Status',info.status],['Toss',d?.tossWinner&&`${d.tossWinner} chose to ${d.tossChoice||''}`],['Format',info.matchType?.toUpperCase()],['Venue',info.venue],['Date',info.date]].filter(x=>x[1]);
+  return `<section class="mc-head">${live?'<span class="live">● LIVE</span>':''}<p>${e(info.name)}</p>${(info.teams||[]).map(t=>`<div class="mc-team">${typeof flag==='function'?flag(t):''}<b>${e(t)}</b><span>${score(t)}</span></div>`).join('')}<p class="mc-status">${e(info.status)}</p></section>
+  <div class="mc-tabs" onclick="const b=event.target.closest('[data-p]');if(!b)return;this.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));this.parentElement.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==b.dataset.p)"><button type="button" class="on" data-p="s">Summary</button><button type="button" data-p="c">Scorecard</button><button type="button" data-p="i">Match info</button></div>
+  <div data-pane="s">${best?'<div class="mc-best">'+best+'</div>':none}</div><div data-pane="c" hidden>${full||none}</div><div data-pane="i" hidden><div class="card">${facts.map(([k,x])=>`<p><b>${k}:</b> ${e(x)}</p>`).join('')}</div></div>
+  <p class="note">Scores may be delayed by about 20 minutes. <button type="button" class="btn" onclick="location.reload()">Refresh</button></p>`;
 }
 async function show(quiet){
   let [tab,...rest]=(location.hash.slice(1)||'live').split('='),id=rest.join('=')||undefined;

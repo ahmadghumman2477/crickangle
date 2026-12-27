@@ -12,7 +12,7 @@ fetch('/api/site').then(r=>r.ok?r.json():null).then(s=>{if(!s)return;
   const pl=$('#player');if(pl&&s.player){const p=s.player,add=(tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;pl.append(x);return x};
     pl.textContent='';add('h4','Player spotlight');if(p.img){const i=add('img','');i.src='/api/img/player?v='+p.v;i.alt=p.name}add('h3',p.name);if(p.team)add('small',p.team);if(p.note)add('p',p.note);if(p.credit)add('small','Photo: '+p.credit,'credit');add('span','View profile →','view');pl.classList.toggle('has-photo',!!p.img);pl.hidden=false}
   const day=(s.week||[])[new Date().getDay()]||{};if(day.quote){s.quote=day.quote;s.quoteBy=day.by}
-  if(day.fact){const f=$('#fact');if(f){const put=()=>{if(f.dataset.w)return;f.dataset.w=1;f.innerHTML='<h4>Fact of the day</h4><p></p>';f.querySelector('p').textContent=day.fact;f.removeAttribute('href')};f.childElementCount?put():new MutationObserver((_,o)=>{o.disconnect();put()}).observe(f,{childList:true})}}
+  if(day.fact){const f=$('#fact');if(f){const put=()=>{if(f.dataset.w)return;f.dataset.w=1;f.innerHTML='<h4>Fact of the day</h4><p></p>';f.querySelector('p').textContent=day.fact;if(day.factTitle)f.querySelector('h4').textContent=day.factTitle;if(day.factDetail){const m=document.createElement('p');m.textContent=day.factDetail;f.append(m)}f.removeAttribute('href')};f.childElementCount?put():new MutationObserver((_,o)=>{o.disconnect();put()}).observe(f,{childList:true})}}
   const q=$('#quote');if(q&&s.quote){q.querySelector('p').textContent='“'+s.quote+'”';q.querySelector('span').textContent=s.quoteBy||'';q.hidden=false}
 }).catch(()=>{});
 
@@ -25,3 +25,5 @@ document.querySelector('footer .base')?.insertAdjacentHTML('beforeend','<a href=
 document.querySelector('header nav a[href="/predictions"]')?.insertAdjacentHTML('beforebegin','<a href="/teams">Teams</a>');
 
 document.querySelector('header nav a[href="/predictions"]')?.insertAdjacentHTML('beforebegin','<a href="/tournaments">Tournaments</a>');
+
+fetch('/api/site').then(r=>r.json()).then(s=>{const d=(s.week||[])[new Date().getDay()];if(!d?.why||!d.player)return;const put=()=>{const p=document.querySelector('.pimg');if(!p||document.getElementById('why'))return;const b=document.createElement('div');b.id='why';b.className='card';const t=document.createElement('p'),a=document.createElement('a');t.textContent=d.why;a.href='/players?name='+encodeURIComponent(d.player);a.textContent='See '+d.player+'’s full stats →';b.append(t,a);p.parentElement.after(b)};put();new MutationObserver(put).observe(document.body,{childList:true,subtree:true})}).catch(()=>{});
