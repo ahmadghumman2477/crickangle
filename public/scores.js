@@ -111,22 +111,30 @@ async function tourView(k){
     (j.matches?.length?`<div class="head"><h2>Match schedule</h2></div><div class="mgrid">${j.matches.map(row).join('')}</div>`:'<p class="note">Match dates for this tour are not listed yet. Please check again later.</p>');
 }
 async function cardView(id){
-  const [all,card]=await Promise.all([getJson('/api/all'),/^[0-9a-f-]{36}$/i.test(id)?getJson('/api/card?id='+id):null]);
-  const m=(all?.data||[]).find(x=>x.id===id),d=card?.data,info=d||m;
+  const all=await getJson('/api/all');
+  const m=(all?.data||[]).find(x=>x.id===id);let d=null,info=m;
+  if(!info&&id.startsWith('ss-')){d=await ssCard(id.slice(3));info=d}
   if(!info)return '<p class="note">This match could not be loaded. <a href="/fixtures">Back to all matches</a></p>';
+  // SportScore detail (read straight from the visitor's browser) is preferred when it has a scorecard
+  const slug=(m?.link||'').match(/cricket\/match\/([a-z0-9-]+)/)?.[1]||(id.startsWith('ss-')?id.slice(3):'');
+  const ss=slug?(d&&id.startsWith('ss-')?d:await ssCard(slug,m)):null;
+  if(ss){d=ss;info=ss}else if(/^[0-9a-f-]{36}$/i.test(id)){const card=await getJson('/api/card?id='+id);if(card?.data){d=card.data;info=d}}
   const inns=d?.scorecard||[],live=(info.matchStarted??m?.matchStarted)&&!(info.matchEnded??m?.matchEnded),v=x=>e(x??'–'),who=p=>p?.name?`<a href="/players?name=${encodeURIComponent(p.name)}">${e(p.name)}</a>`:'–';
   const score=t=>(info.score||[]).filter(x=>String(x.inning||'').toLowerCase().startsWith(t.toLowerCase())&&!String(x.inning).includes(',')).map(x=>`${v(x.r)}/${v(x.w)} <small>(${v(x.o)})</small>`).join(' & ');
   const table=(head,rows)=>`<div class="scroll"><table class="stats mt"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
   const sum=i=>{const t=(info.score||[]).find(x=>String(x.inning).toLowerCase()===String(i.inning).toLowerCase());if(!t)return '';const runs=(i.batting||[]).reduce((a,b)=>a+(+b.r||0),0),balls=Math.floor(t.o)*6+Math.round((t.o%1)*10);return `<p class="mc-total"><span>Extras ${t.r>=runs?t.r-runs:'–'}</span><b>Total ${v(t.r)}/${v(t.w)}</b><span>${v(t.o)} overs · Run rate ${balls?(t.r*6/balls).toFixed(2):'–'}</span></p>`};
-  const full=inns.map(i=>`<h3 class="mc-inn">${e(i.inning||'Innings')}</h3>`+table(['Batter','R','B','4s','6s','SR'],(i.batting||[]).map(b=>[`${who(b.batsman)}<small${/not out|batting/i.test(b['dismissal-text']||b.dismissal||'')?' class="no"':''}>${e(b['dismissal-text']||b.dismissal||'')}</small>`,`<b>${v(b.r)}</b>`,v(b.b),v(b['4s']),v(b['6s']),v(b.sr)]))+sum(i)+table(['Bowler','O','M','R','W','NB','WD','Econ'],(i.bowling||[]).map(b=>[who(b.bowler),v(b.o),v(b.m),v(b.r),`<b>${v(b.w)}</b>`,v(b.nb),v(b.wd),v(b.eco)]))).join('');
+  const bars=(title,rows)=>{const max=Math.max(1,...rows.map(r=>r[1]));return `<h3>${title}</h3>`+rows.map(([n,x,note])=>`<div class="mc-bar"><span>${n}</span><i><em style="width:${100*x/max}%"></em></i><b>${note}</b></div>`).join('')};
+  const stats=inns.map(i=>{const bt=i.batting||[],tot=k=>bt.reduce((a,b)=>a+(+b[k]||0),0),runs=tot('r');return `<div class="card"><h3 class="mc-inn">${e(i.inning||'Innings')}</h3><p>${tot('4s')} fours · ${tot('6s')} sixes · ${runs?Math.round(100*(4*tot('4s')+6*tot('6s'))/runs):0}% of batters’ runs in boundaries</p>`+bars('Runs by batter',bt.filter(b=>+b.r>0).map(b=>[who(b.batsman),+b.r,v(b.r)]))+bars('Wickets by bowler',(i.bowling||[]).map(b=>[who(b.bowler),+b.w||0,`${v(b.w)}/${v(b.r)}`]))+'</div>'}).join('');
+  const full=inns.map((i,n)=>`${n?'</div>':''}<div data-inn="${n}"><h3 class="mc-inn">${e(i.inning||'Innings')}</h3>`+table(['Batter','R','B','4s','6s','SR'],(i.batting||[]).map(b=>[`${who(b.batsman)}<small${/not out|batting/i.test(b['dismissal-text']||b.dismissal||'')?' class="no"':''}>${e(b['dismissal-text']||b.dismissal||'')}</small>`,`<b>${v(b.r)}</b>`,v(b.b),v(b['4s']),v(b['6s']),v(b.sr)]))+sum(i)+table(['Bowler','O','M','R','W','NB','WD','Econ'],(i.bowling||[]).map(b=>[who(b.bowler),v(b.o),v(b.m),v(b.r),`<b>${v(b.w)}</b>`,v(b.nb),v(b.wd),v(b.eco)]))).join('')+(inns.length?'</div>':'');
+  const pick=inns.length>1?`<div class="mc-inns">${inns.map((i,n)=>`<button type="button" data-go="${n}">${e(i.inning||'Innings '+(n+1))}</button>`).join('')}</div>`:'';
   const best=inns.map(i=>{const bat=[...(i.batting||[])].sort((x,y)=>(y.r||0)-(x.r||0)).slice(0,3),bowl=[...(i.bowling||[])].sort((x,y)=>(y.w||0)-(x.w||0)||(x.r||0)-(y.r||0)).slice(0,3);
     return `<div class="card"><h3>${e(i.inning||'Innings')}</h3>${bat.map(b=>`<p>${who(b.batsman)} <b>${v(b.r)}</b> <small>off ${v(b.b)}</small></p>`).join('')}<hr>${bowl.map(b=>`<p>${who(b.bowler)} <b>${v(b.w)}/${v(b.r)}</b> <small>in ${v(b.o)} overs</small></p>`).join('')}</div>`}).join('');
   const none='<p class="note">The batting and bowling card is not available for this match from our score feed.</p>';
   const facts=[['Status',info.status],['Toss',d?.tossWinner&&`${d.tossWinner} chose to ${d.tossChoice||''}`],['Format',info.matchType?.toUpperCase()],['Venue',info.venue],['Date',info.date]].filter(x=>x[1]);
   return `<section class="mc-head">${live?'<span class="live">● LIVE</span>':''}<p>${e(info.name)}</p>${(info.teams||[]).map(t=>`<div class="mc-team">${typeof flag==='function'?flag(t):''}<b>${e(t)}</b><span>${score(t)}</span></div>`).join('')}<p class="mc-status">${e(info.status)}</p></section>
-  <div class="mc-tabs" onclick="const b=event.target.closest('[data-p]');if(!b)return;this.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));this.parentElement.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==b.dataset.p);history.replaceState(null,'',location.pathname+location.search+'#'+b.dataset.p)"><button type="button" class="on" data-p="s">Summary</button><button type="button" data-p="c">Scorecard</button><button type="button" data-p="i">Match info</button></div>
-  <div data-pane="s">${best?'<div class="mc-best">'+best+'</div>':none}</div><div data-pane="c" hidden>${full||none}</div><div data-pane="i" hidden><div class="card">${facts.map(([k,x])=>`<p><b>${k}:</b> ${e(x)}</p>`).join('')}</div></div>
-  <p class="note">Scores may be delayed by about 20 minutes. <button type="button" class="btn" onclick="location.reload()">Refresh</button> <button type="button" class="btn" onclick="navigator.share?navigator.share({url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Share</button> Loaded ${new Date().toLocaleTimeString()}</p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" onload="const t=location.hash.slice(1);t&&this.parentElement.querySelector('.mc-tabs [data-p='+CSS.escape(t)+']')?.click()">`;
+  <div class="mc-tabs" onclick="const b=event.target.closest('[data-p]');if(!b)return;this.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));this.parentElement.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==b.dataset.p);window.mcTab=b.dataset.p"><button type="button" class="on" data-p="s">Summary</button><button type="button" data-p="c">Scorecard</button><button type="button" data-p="t">Statistics</button><button type="button" data-p="i">Match info</button></div>
+  <div data-pane="s">${best?'<div class="mc-best">'+best+'</div>':none}</div><div data-pane="c" hidden>${pick}${full||none}</div><div data-pane="t" hidden>${stats||none}</div><div data-pane="i" hidden><div class="card">${facts.map(([k,x])=>`<p><b>${k}:</b> ${e(x)}</p>`).join('')}</div></div>
+  <p class="note">${ss?'Updates about every minute while live. <a href="https://sportscore.com/" rel="dofollow" target="_blank">Powered by SportScore</a>':'Scores may be delayed by about 20 minutes.'} <button type="button" class="btn" data-refresh>Refresh</button> <button type="button" class="btn" onclick="navigator.share?navigator.share({url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Share</button> Loaded ${new Date().toLocaleTimeString()}</p>`;
 }
 async function show(quiet){
   let [tab,...rest]=(location.hash.slice(1)||'live').split('='),id=rest.join('=')||undefined;
@@ -161,3 +169,35 @@ refresh.onclick=async()=>{refresh.disabled=true;refresh.textContent='Refreshing�
 setInterval(()=>{if(!document.hidden&&['','#live'].includes(location.hash)&&!team&&!only)show(true)},120000);
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(only||team)location.href='/fixtures#'+b.dataset.t;else location.hash=b.dataset.t});
 addEventListener('hashchange',()=>show());show();
+
+// Match page: refresh only the match panel, keep the tab, innings and scroll position
+(()=>{let busy=false,last=0,inn=null,match='';
+const panel=()=>document.querySelector('.mc-head')?.parentElement,id=()=>(location.hash.split('/')[1]||new URLSearchParams(location.search).get('id')||'');
+function apply(){const p=panel();if(!p)return;if(match!==id()){match=id();inn=null;window.mcTab='s'}
+  if(window.mcTab&&!p.querySelector(`.mc-tabs .on[data-p="${window.mcTab}"]`))p.querySelector(`.mc-tabs [data-p="${window.mcTab}"]`)?.click();
+  const all=p.querySelectorAll('[data-inn]');if(all.length>1){if(inn===null||inn>=all.length)inn=all.length-1;all.forEach(x=>x.hidden=+x.dataset.inn!==inn);p.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('on',+x.dataset.go===inn))}}
+async function refresh(btn){const p=panel();if(!p||busy)return;busy=true;const key=id();if(btn)btn.textContent='Updating…';
+  try{const h=await cardView(key);if(key===id()&&h.includes('mc-head')&&panel()===p){const y=scrollY;p.innerHTML=h;apply();scrollTo(0,y)}else if(btn)btn.textContent='Retry'}catch{if(btn)btn.textContent='Retry'}busy=false;last=Date.now()}
+document.addEventListener('click',ev=>{const r=ev.target.closest('[data-refresh]');if(r)refresh(r);const g=ev.target.closest('[data-go]');if(g){inn=+g.dataset.go;apply()}});
+new MutationObserver(apply).observe(document.body,{childList:true,subtree:true});
+setInterval(()=>{if(!document.hidden&&document.querySelector('.mc-head .live')&&Date.now()-last>55000)refresh()},60000)})();
+
+async function ssCard(slug,m){
+  try{const j=await(await fetch('https://sportscore.com/api/widget/match/?sport=cricket&slug='+encodeURIComponent(slug))).json(),x=j.match,list=x?.scorecard?.innings||[];
+    if(!list.length)return null;
+    // the address only names the two teams, so reject a different meeting of the same sides
+    const g=m?.dateTimeGMT,when=Date.parse(g?(/Z|\+/.test(g)?g:g+'Z'):m?.date);
+    if(when&&Math.abs(Date.parse(x.time)-when)>6*864e5)return null;
+    const used={home:0,away:0},score=[],scorecard=[];
+    for(const i of list){
+      const side=['home','away'].find(k=>(x[k+'_innings']||[])[used[k]]?.runs===i.batting_runs)||(used.home<=used.away?'home':'away');
+      const info=(x[side+'_innings']||[])[used[side]]||{},n=++used[side],name=`${x[side]} Inning ${n}`;
+      const out=(i.batting||[]).filter(b=>b.out).length;
+      score.push({inning:name,r:info.runs??i.batting_runs,w:Math.max(info.wickets||0,out),o:info.overs});
+      scorecard.push({inning:name,
+        batting:(i.batting||[]).map(b=>({batsman:{name:b.name},'dismissal-text':b.dismissal,r:b.runs,b:b.balls,'4s':b.fours,'6s':b.sixes,sr:b.sr})),
+        bowling:(i.bowling||[]).map(b=>({bowler:{name:b.name},o:b.overs,m:b.maidens,r:b.runs,w:b.wickets,eco:b.econ}))});
+    }
+    return{name:`${x.home} vs ${x.away}, ${x.competition}`,teams:[x.home,x.away],status:x.result_text||x.status_text,matchStarted:x.status!=='upcoming',matchEnded:!['live','upcoming'].includes(x.status),date:String(x.time).slice(0,10),score,scorecard};
+  }catch{return null}
+}

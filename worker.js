@@ -1,3 +1,4 @@
+import { replyEmail, ackEmail } from './functions/email.js';
 import { onRequestGet } from './functions/api/[type].js';
 import { page, today, PAGE_PATHS, SITEMAP } from './functions/pages.js';
 import { parsePlayers } from './functions/players.js';
@@ -293,6 +294,9 @@ async function contact(request,env){
   await env.CACHE.put(k,String(n+1),{expirationTtl:3600});
   const m={id:Date.now().toString(36),at:Date.now(),name,email,subject,message};
   const list=(await env.CACHE.get('msg:list','json'))||[];list.unshift(m);await env.CACHE.put('msg:list',JSON.stringify(list.slice(0,100)));
+  // one acknowledgement per address per day, so the form cannot be used to flood someone
+  if(env.RESEND_API_KEY)try{const a='rl:ack:'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email.toLowerCase())))].slice(0,8).map(x=>x.toString(16)).join('');
+    if(!await env.CACHE.get(a)){await env.CACHE.put(a,'1',{expirationTtl:86400});await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:'CrickAngle <contact@crickangle.com>',to:[email],reply_to:'contact@crickangle.com',...ackEmail(subject)})})}}catch{}
   try{
     if(env.MAILER&&env.NOTIFY_TO){
       const {EmailMessage}=await import('cloudflare:email');
@@ -341,7 +345,7 @@ async function reply(request,env){
   if(!env.RESEND_API_KEY)return json({error:'Sending is not switched on yet. Add RESEND_API_KEY in Cloudflare (see the setup steps).'},503);
   const quoted=String(m.message).split('\n').map(l=>'> '+l).join('\n');
   try{
-    const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:'CrickAngle <contact@crickangle.com>',to:[m.email],reply_to:'contact@crickangle.com',subject:'Re: '+m.subject,html:((t)=>`<div style="background:#f5f7fa;padding:24px 12px;font-family:Arial,sans-serif"><div style="max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e1e6eb"><div style="background:#071827;padding:18px 24px;border-bottom:4px solid #36BDF2;color:#fff;font-size:24px;font-weight:bold;font-style:italic">CRICK<span style="color:#36BDF2">/</span>ANGLE<div style="font-size:12px;font-style:normal;font-weight:normal;color:#9fb3c2">Cricket, through your angle</div></div><div style="padding:24px;color:#17212b;font-size:15px;line-height:1.6;white-space:pre-wrap">${t.replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';')}</div><div style="padding:16px 24px;background:#f5f7fa;font-size:12px;color:#687582"><a href="https://crickangle.com" style="color:#1186bd">crickangle.com</a> · contact@crickangle.com</div></div></div>`)(String(text+'\n\n--\nCrickAngle\ncrickangle.com\n\nOn '+new Date(m.at).toUTCString()+', '+m.name+' wrote:\n'+quoted)),text:text+'\n\n--\nCrickAngle\ncrickangle.com\n\nOn '+new Date(m.at).toUTCString()+', '+m.name+' wrote:\n'+quoted})});
+    const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:'CrickAngle <contact@crickangle.com>',to:[m.email],reply_to:'contact@crickangle.com',subject:'Re: '+m.subject,...replyEmail(text,m)})});
     if(!r.ok)throw 0;
     m.replied=true;m.reply=text;m.repliedAt=Date.now();
     await env.CACHE.put('msg:list',JSON.stringify(list));
