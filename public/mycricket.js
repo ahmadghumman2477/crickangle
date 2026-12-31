@@ -42,10 +42,26 @@
 })();
 // Search the team directory on Explore
 (()=>{
-  const grid=document.querySelector('[data-sec="Know the teams"] .lgrid');if(!grid)return;
+  const grid=document.querySelector('main .lgrid');if(!grid)return;
   const q=document.createElement('input'),none=document.createElement('p');
   q.type='search';q.className='tsearch';q.placeholder='Find a team or nickname';q.setAttribute('aria-label',q.placeholder);
   none.textContent='No team matches that search.';none.hidden=true;none.setAttribute('role','status');
   q.oninput=()=>{const v=q.value.trim().toLowerCase();let n=0;for(const a of grid.children){const ok=a.textContent.toLowerCase().includes(v);a.style.display=ok?'':'none';n+=ok}none.hidden=n>0};
   grid.before(q,none);
+})();
+// Home: World Cup 2027 and Test Championship slides
+(()=>{
+  const box=document.querySelector('main.home .slides');if(!box)return;
+  const items=[...box.children],bar=document.createElement('div');bar.className='sl-ctl';
+  let i=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,hold=false;
+  const go=n=>box.scrollTo({left:(n+items.length)%items.length*box.clientWidth,behavior:'smooth'});
+  const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;bar.append(b);return b};
+  const dots=items.map((s,n)=>btn(s.dataset.name,()=>go(n)));
+  const pause=btn('',()=>{paused=!paused;mark()});
+  const mark=()=>{dots.forEach((d,n)=>d.setAttribute('aria-current',n===i));pause.textContent=paused?'Play':'Pause'};
+  box.addEventListener('scroll',()=>{i=Math.round(box.scrollLeft/(box.clientWidth||1));mark()},{passive:true});
+  const wrap=box.parentElement;
+  for(const [on,off] of [['mouseenter','mouseleave'],['focusin','focusout'],['touchstart','touchend']]){wrap.addEventListener(on,()=>hold=true,{passive:true});wrap.addEventListener(off,()=>hold=false)}
+  box.after(bar);mark();
+  setInterval(()=>{if(!paused&&!hold&&!document.hidden)go(i+1)},6000);
 })();
