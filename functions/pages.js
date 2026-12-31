@@ -86,6 +86,7 @@ export async function page(request,env,url){
     const r=c.number?null:RECORDS.find(x=>x.slug===NUMBER.slug);
     return article(env,url,c,{kicker:'Number crunching',title:c.number?`${c.number}: ${c.numberText||''}`:`${NUMBER.n}: ${NUMBER.text}`,lead:c.number?c.numberText:r.paras[0],keys:['pg-number'],html:paras(c.number?c.numberMore:r.paras.slice(1).join('\n')),aside:recordLinks(r?.slug)});
   }
+  if(p==='/spotlight'&&!c.player)return Response.redirect(url.origin+'/players',302);
   if(p==='/spotlight'&&c.player){
     const s=c.player,pic=s.img?`<img class="ins-img tall" src="/api/img/player?v=${s.v}" alt="${esc(s.name)}">${s.credit?`<small>Photo: ${esc(s.credit)}</small>`:''}`:'';
     return frame(env,url,{title:s.name+' – player spotlight',desc:s.note,image:s.img?'/api/img/player?v='+s.v:'',body:`<article class="ins"><p class="crumb"><a href="/">Home</a> › Player spotlight</p><span class="tag">${esc(s.team||'Player spotlight')}</span><h1>${esc(s.name)}</h1>${s.note?`<p class="lead">${esc(s.note)}</p>`:''}${pic}${paras(s.more)}<p><a class="btn" href="/players?q=${encodeURIComponent(s.name)}">Career statistics</a></p></article>`});
