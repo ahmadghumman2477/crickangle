@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Sitemap: https://crickangle.com/sitemap.xml
+
+Sitemap: https://crickangle.com/news-sitemap.xml

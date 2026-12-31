@@ -105,7 +105,7 @@ async function tourView(k){
   if(!j?.tour)return '<p>This tour is no longer listed. <a href="#tours">All tours</a></p>';
   const t=j.tour,side=n=>n.toLowerCase().replace(/ women$/,''),pair=[side(t.home),side(t.away)].sort().join('|');
   const now=(all?.data||[]).filter(m=>(m.teams||[]).map(side).sort().join('|')===pair&&women(m)===t.women&&_mt(m)>t.start-3*864e5&&_mt(m)<t.start+75*864e5).sort((a,b)=>_mt(a)-_mt(b));
-  const row=x=>`<div class="card fx"><small>${e([x.label,x.date,x.time&&x.time+' local'].filter(Boolean).join(' · '))}</small><p>${flag(x.team1)}<b>${e(x.team1)}</b> <span>${e(x.score1)}</span></p><p>${flag(x.team2)}<b>${e(x.team2)}</b> <span>${e(x.score2)}</span></p>${x.result?`<p class="mc-res">${e(x.result)}</p>`:''}<small>${e(x.venue)}</small></div>`;
+  const row=x=>`<div class="card fx"><small>${e([x.label,x.date,x.time&&x.time+' local'].filter(Boolean).join(' · '))}</small>${[[x.team1,x.score1],[x.team2,x.score2]].map(([t,r])=>mRow(t,r||'','',flag(t))).join('')}${x.result?`<p class="mc-res">${e(x.result)}</p>`:''}<small>${e(x.venue)}</small></div>`;
   return `<div class="head"><h2>${e(t.away)} tour of ${e(t.home)}${t.women?' (Women)':''}</h2><a href="#tours">All tours ›</a></div><p class="hint">${e(t.games.map(g=>g.n+' '+g.f+(g.n>1?'s':'')).join(', '))} · starts ${e(t.date)}</p>`+
     (now.length?`<div class="head"><h2>Scores</h2></div>${grid(now)}`:'')+
     (j.matches?.length?`<div class="head"><h2>Match schedule</h2></div><div class="mgrid">${j.matches.map(row).join('')}</div>`:'<p class="note">Match dates for this tour are not listed yet. Please check again later.</p>');
@@ -131,7 +131,7 @@ async function cardView(id){
     return `<div class="card"><h3>${e(i.inning||'Innings')}</h3>${bat.map(b=>`<p>${who(b.batsman)} <b>${v(b.r)}</b> <small>off ${v(b.b)}</small></p>`).join('')}<hr>${bowl.map(b=>`<p>${who(b.bowler)} <b>${v(b.w)}/${v(b.r)}</b> <small>in ${v(b.o)} overs</small></p>`).join('')}</div>`}).join('');
   const none='<p class="note">The batting and bowling card is not available for this match from our score feed.</p>';
   const facts=[['Status',info.status],['Toss',d?.tossWinner&&`${d.tossWinner} chose to ${d.tossChoice||''}`],['Format',info.matchType?.toUpperCase()],['Venue',info.venue],['Date',info.date]].filter(x=>x[1]);
-  return `<section class="mc-head">${live?'<span class="live">● LIVE</span>':''}<p>${e(info.name)}</p>${(info.teams||[]).map(t=>`<div class="mc-team">${typeof flag==='function'?flag(t):''}<b>${e(t)}</b><span>${score(t)}</span></div>`).join('')}<p class="mc-status">${e(info.status)}</p></section>
+  return `<section class="mc-head">${live?'<span class="live">● LIVE</span>':''}<p>${e(info.name)}</p>${(info.teams||[]).map(t=>mRow(t,score(t),'',typeof flag==='function'?flag(t):'')).join('')}<p class="mc-status">${e(info.status)}</p></section>
   <div class="mc-tabs" onclick="const b=event.target.closest('[data-p]');if(!b)return;this.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));this.parentElement.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==b.dataset.p);window.mcTab=b.dataset.p"><button type="button" class="on" data-p="s">Summary</button><button type="button" data-p="c">Scorecard</button><button type="button" data-p="t">Statistics</button><button type="button" data-p="i">Match info</button></div>
   <div data-pane="s">${best?'<div class="mc-best">'+best+'</div>':none}</div><div data-pane="c" hidden>${pick}${full||none}</div><div data-pane="t" hidden>${stats||none}</div><div data-pane="i" hidden><div class="card">${facts.map(([k,x])=>`<p><b>${k}:</b> ${e(x)}</p>`).join('')}</div></div>
   <p class="note">${ss?'Updates about every minute while live. <a href="https://sportscore.com/" rel="dofollow" target="_blank">Powered by SportScore</a>':'Scores may be delayed by about 20 minutes.'} <button type="button" class="btn" data-refresh>Refresh</button> <button type="button" class="btn" onclick="navigator.share?navigator.share({url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Share</button> Loaded ${new Date().toLocaleTimeString()}</p>`;
@@ -166,7 +166,7 @@ async function show(quiet){
 const refresh=document.getElementById('refresh');
 refresh.onclick=async()=>{refresh.disabled=true;refresh.textContent='Refreshing…';await show(true);refresh.disabled=false;refresh.textContent='Refresh'};
 // The live tab updates itself; the server's saved copy keeps provider calls within limits
-setInterval(()=>{if(!document.hidden&&['','#live'].includes(location.hash)&&!team&&!only)show(true)},120000);
+setInterval(()=>{if(!document.hidden&&['','#live'].includes(location.hash)&&!team&&!only)show(true)},45000);
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(only||team)location.href='/fixtures#'+b.dataset.t;else location.hash=b.dataset.t});
 addEventListener('hashchange',()=>show());show();
 

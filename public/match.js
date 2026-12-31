@@ -9,13 +9,25 @@ function mBadge(m,n){
   const f=typeof flag==='function'?flag(n):'';if(f)return f;
   return `<span class="badge">${mEsc(n.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</span>`;
 }
+// Short team names for narrow cards
+const MSHORT={'south africa':'RSA','new zealand':'NZ','australia':'AUS','afghanistan':'AFG','bangladesh':'BAN','england':'ENG','india':'IND','ireland':'IRE','pakistan':'PAK','sri lanka':'SL','west indies':'WI','zimbabwe':'ZIM','papua new guinea':'PNG','netherlands':'NED','scotland':'SCO','united arab emirates':'UAE','united states':'USA','namibia':'NAM','nepal':'NEP','oman':'OMA','canada':'CAN'};
+function mCode(n){
+  const women=/ women$/i.test(n),base=String(n).replace(/ women$/i,''),w=base.split(/\s+/);
+  return (MSHORT[base.toLowerCase()]||(w.length>1?w.map(x=>x[0]).join(''):base.slice(0,3)).toUpperCase())+(women?' W':'');
+}
+// Cricket style: a side that is all out shows "456", not "456/10"
+const mClean=s=>String(s??'').replace(/\/10(?!\d)/g,'');
+// One team line, used by every score card. sub = overs and earlier innings (second line)
+function mRow(name,run,sub,badge,lose){
+  return `<div class="mrow${lose?' lose':''}"><span class="mname">${badge}<span class="full">${mEsc(name)}</span><abbr class="code" title="${mEsc(name)}">${mEsc(mCode(name))}</abbr></span><b>${mEsc(mClean(run))}</b>${sub?`<small>${mEsc(mClean(sub))}</small>`:''}</div>`;
+}
 function mScores(m){
   const t=m.teams||[];
-  if(m.ss)return t.map((_,i)=>({r:m.ss[i]||'',o:''}));
+  if(m.ss)return t.map((_,i)=>{const p=String(m.ss[i]||'').split(' & ');return{r:mClean(p.pop()),o:m.ov?.[i]?m.ov[i]+' ov':'',p:mClean(p.join(' & '))}});
   const all=m.score||[],mine=n=>all.filter(s=>{const x=String(s.inning).toLowerCase();return !x.includes(',')&&x.startsWith(n.toLowerCase())});
   const got=t.map(mine),mixed=all.filter(s=>String(s.inning).includes(','));
   got.forEach((g,i)=>{if(!g.length&&mixed.length)got[i]=[mixed.shift()]});
-  return got.map(g=>({r:g.map(s=>`${s.r}/${s.w}`).join(' & '),o:g.length===1&&g[0].o?g[0].o+' ov':''}));
+  return got.map(g=>{const v=g.map(s=>mClean(`${s.r}/${s.w}`)),r=v.pop()||'',last=g[g.length-1];return{r,o:last&&last.o?last.o+' ov':'',p:v.join(' & ')}});
 }
 function mWhen(m){
   const t=_mt(m);if(!t)return '';
@@ -29,6 +41,14 @@ function mStatus(m,kind){
   if(/not started|starts at/i.test(s))return kind==='live'?'In progress':'';
   return s;
 }
+// SportScore's free terms need this link wherever its data shows
+const MCREDIT='<p class="ss-credit"><a href="https://sportscore.com/" target="_blank" rel="noopener">Powered by SportScore</a></p>';
+// Say how old a live score is
+function mAge(m){
+  if(!m.at||m.matchEnded||!m.matchStarted)return '';
+  const n=Math.max(0,Math.round((Date.now()-m.at)/6e4));
+  return `<p class="mc-age${n>5?' old':''}">${n>5?'May be old. ':''}Updated ${n<1?'just now':n<60?n+' min ago':Math.floor(n/60)+' h ago'}</p>`;
+}
 function matchCard(m){
   const kind=m.matchEnded?'res':isLive(m)?'live':'up',p=mParts(m),sc=mScores(m),st=String(m.status||'').toLowerCase();
   const win=kind==='res'&&/won/.test(st)?(m.teams||[]).findIndex(t=>st.startsWith(t.toLowerCase()+' won')):-1;
@@ -37,8 +57,8 @@ function matchCard(m){
   const sched=p.series==='Other matches'?'':`/fixtures?series=${encodeURIComponent(p.series)}${/^[0-9a-f-]{36}$/i.test(m.series_id||'')?'&sid='+m.series_id:''}#schedule`;
   const link=`<a href="${mEsc(card)}">${kind==='up'?'Match info':'Scorecard'}</a>`+(sched?`<a href="${mEsc(sched)}">Schedule</a>`:'')+(kind==='up'?`<span class="mc-when">${mEsc(mWhen(m))}</span>`:'');
   return `<div class="mc" data-href="${mEsc(card)}"><div class="mc-top"><span class="st ${kind==='live'?'live':kind}">${/abandon|no result/.test(st)?'Abandoned':/postpone/.test(st)?'Postponed':/cancel/.test(st)?'Cancelled':/delay|rain stop/.test(st)&&kind!=='res'?'Delayed':{res:'Result',live:'Live',up:'Upcoming'}[kind]}</span><span>${mEsc(where)}</span></div>`+
-  (m.teams||[]).slice(0,2).map((n,i)=>`<div class="mc-team${win>=0&&win!==i?' lose':''}"><span>${mBadge(m,n)}${mEsc(n)}</span><span>${kind==='up'?'':`<small>${sc[i]?.o?'('+mEsc(sc[i].o)+')':''}</small><b>${mEsc(sc[i]?.r||'')}</b>`}</span></div>`).join('')+
-  `<p class="mc-res" title="${mEsc(m.status)}">${mEsc(mStatus(m,kind))}</p><div class="mc-foot">${link}</div></div>`;
+  (m.teams||[]).slice(0,2).map((n,i)=>mRow(n,kind==='up'?'':sc[i]?.r||'',kind==='up'?'':[sc[i]?.p,sc[i]?.o&&'('+sc[i].o+')'].filter(Boolean).join(' '),mBadge(m,n),win>=0&&win!==i)).join('')+
+  `<p class="mc-res" title="${mEsc(m.status)}">${mEsc(mStatus(m,kind))}</p>${mAge(m)}<div class="mc-foot">${link}</div></div>`;
 }
 // A tap anywhere on a score box opens its scorecard
 document.addEventListener('click',e=>{const box=e.target.closest('.mc[data-href]');if(box&&!e.target.closest('a,button')&&!String(getSelection()))location.href=box.dataset.href});

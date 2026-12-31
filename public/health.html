@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><script src="/admin-guard.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Score health - CrickAngle</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="w"><h1>Score health</h1><div id="out" class="card">Loading…</div><div class="card"><h2>Restore a backup</h2><p>This only adds what is missing. It never overwrites.</p><input type="file" id="file" accept=".json"><p id="msg" role="status"></p></div><div class="card"><h2>Picture check list</h2><p>Every story picture and saved photo, with its credit.</p><button class="btn" id="pics" type="button">Download list</button></div><p><a href="/admin">Back to admin</a></p></main>
+<script>
+(async()=>{const out=document.getElementById('out'),e=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),when=t=>t?new Date(t).toLocaleString():'never';
+const r=await fetch('/api/health',{headers:{'x-admin':sessionStorage.pw||''}}).catch(()=>null);
+if(!r||!r.ok){out.innerHTML='Log in on the <a href="/admin">admin page</a> first, then open this page again.';return}
+const d=await r.json();
+out.innerHTML='<p>Last scheduled run: <b>'+e(when(d.lastRun))+'</b></p><p>Matches saved: '+e(d.matches)+'</p><p>CricketData calls today: '+e(d.cricketDataCalls)+' of '+e(d.cap)+'</p>'+
+Object.entries(d.providers).map(([n,p])=>'<h3>'+(p.ok?'✅ ':'⚠️ ')+e(n)+'</h3><p>Last success: '+e(when(p.lastSuccess))+'<br>'+e(p.error||'Working')+'</p>').join('');})();
+</script><script>
+document.getElementById('file').onchange=async e=>{const m=document.getElementById('msg');m.textContent='Restoring…';
+const r=await fetch('/api/safety',{method:'POST',headers:{'x-admin':sessionStorage.pw||''},body:await e.target.files[0].text()}),d=await r.json().catch(()=>({}));
+m.textContent=r.ok?'Added '+d.stories+' stories and '+d.settings+' settings groups.':d.error||'Could not restore';};
+</script><script>
+document.getElementById('pics').onclick=async()=>{
+  const head={headers:{'x-admin':sessionStorage.pw||''}},get=u=>fetch(u,head).then(r=>r.json()).catch(()=>({}));
+  const news=await get('/api/news'),site=await get('/api/site'),cell=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const rows=[['Type','Name','Credit','Rights confirmed']];
+  for(const n of news.items||news||[])if(n.img)rows.push(['Story',n.title,n.credit,n.imgOk?'yes':'NO (hidden)']);
+  for(const [key,p] of Object.entries(site.photos||{}))rows.push(['Saved photo',key,p.credit,'check']);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download='picture-check.csv';a.click();
+};
+</script></body></html>
