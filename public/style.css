@@ -605,3 +605,32 @@ footer a{line-height:1.4}footer h4+a{margin-top:4px}
 .sl-ctl button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-s);cursor:pointer}
 .sl-ctl [aria-current=true]{box-shadow:inset 0 -3px var(--sky);font-weight:700}
 .hspot{grid-column:1/-1;min-width:0}.hspot:has(#player[hidden]){display:none}.hspot .spot3{grid-template-columns:minmax(0,1fr)}
+
+/* 2027 refresh */
+.logo b{display:inline-block;width:.75em;height:1em;font-size:30px!important;color:transparent;overflow:hidden;vertical-align:-.12em;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2032%27%3E%3Cg%20transform%3D%27rotate%2825%2012%2016%29%27%20fill%3D%27%2336BDF2%27%3E%3Crect%20x%3D%2710.5%27%20y%3D%271%27%20width%3D%273%27%20height%3D%2710%27%20rx%3D%271.5%27/%3E%3Cpath%20d%3D%27M9%2010h6l1%203v16q-4%203-8%200V13z%27/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+.hs input{width:100%}.hs{margin-right:6px}
+#theme{font-size:0}#theme::before{content:'☀';font-size:18px}[data-theme=dark] #theme::before{content:'☾'}
+header nav>a.on{background:none;color:#fff;border-radius:0;box-shadow:inset 0 -3px var(--sky)}
+.fgrid>div:last-child:not(.fb){display:none}footer .fgrid a{min-height:30px!important;padding-block:3px}
+.home-page .trow .code{display:none}.home-page .trow .full{display:inline}.home-page .trow{align-items:stretch}.home-page .mc.live{border-top:3px solid #b91c1c}
+.home-page .yc-teams{scrollbar-width:none}
+.gtabs{display:flex;gap:6px}.gtabs button.on{background:var(--sky);color:var(--navy)}
+.home-page .hub>div{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.home-page .hub>div a{display:block;padding:16px;text-decoration:none;border:1px solid var(--line);border-radius:12px}.hub a span{display:block;font-size:13px;opacity:.75}
+.majors div{display:flex;flex-wrap:wrap;gap:8px}.majors a{padding:10px 16px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-weight:600}
+@media(max-width:700px){.home-page .hub>div{grid-template-columns:1fr 1fr}}
+.breaking span,.home-page .breaking span{margin-left:6px}
+.home-page .yc-head a[href="/teams"]{margin-left:auto;margin-right:16px}
+
+.home-page #tops .th{grid-column:1/-1;width:100%;display:flex;justify-content:space-between;align-items:center}.home-page #tops{flex-wrap:wrap}
+.lead1 em,.mini em{display:block;font-size:12px;font-style:normal;opacity:.8;font-weight:500}
+.home-page .yc-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.home-page .yc-list .yc-row{display:grid;border:1px solid var(--line);border-radius:12px;padding:12px}.yc-list .yc-all{grid-column:1/-1}
+.hspot .pfeat .pimg,.hspot .pfeat .tag{display:none}.hspot .pfeat{display:block;margin-top:10px}.hspot .psearch{margin-top:10px}
+#tk-tabs select{padding:8px;border-radius:999px;max-width:220px}
+.home-page [data-sec=Rankings] .rkc{min-height:0}.home-page #rk a[href="/rankings"]{display:none}
+.home-page [data-sec="Quiz and polls"] .duo{align-items:stretch}.home-page #quote{background-position:center top}
+@media(min-width:861px){header .hs{flex:0 0 auto;min-width:0;margin-left:auto}header .hs input{width:44px;height:44px;cursor:pointer;background:#ffffff12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'%3E%3Ccircle cx='10' cy='10' r='6'/%3E%3Cpath d='M15 15l5 5'/%3E%3C/svg%3E") center/20px no-repeat}header .hs input::placeholder{color:transparent}header .hs input:focus{width:260px;background-image:none;cursor:text}header .hs input:focus::placeholder{color:#a9bccd}}
+
+.breaking b::before{content:'● ';animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.breaking b::before{animation:none}}
+.breaking .bclose{margin-left:auto;background:none;border:0;color:#fff;cursor:pointer;min-width:44px;min-height:44px}
+.ycar{display:flex;align-items:center;gap:6px}.ycar .yc-teams{flex:1;min-width:0}.ycar>button{width:36px;height:36px;padding:0;border-radius:50%;cursor:pointer}@media(max-width:700px){.ycar>button{display:none}}
+.home-page .qcard .nx{width:100%;justify-content:center}.home-page .qcard .nx:not([disabled]){background:var(--sky);color:var(--navy)}.home-page .qcard .qt{display:none}

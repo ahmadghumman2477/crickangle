@@ -37,6 +37,8 @@ function mWhen(m){
 function mStatus(m,kind){
   const s=String(m.status||'');
   if(kind==='up'){const left=Math.round((_mt(m)-Date.now())/6e4);return left<=0?'Waiting to start':left<720?`Starts in ${left>=60?Math.floor(left/60)+' h ':''}${left%60} min`:'Starts '+mWhen(m)}
+  const both=mScores(m).filter(x=>x.r).length>1;
+  if(kind==='live'&&both&&/1st innings/i.test(s))return 'Second innings in progress';
   if(/innings/i.test(s)&&/\(/.test(s))return /2nd/i.test(s)?'Second innings in progress':'First innings in progress';
   if(/not started|starts at/i.test(s))return kind==='live'?'In progress':'';
   return s;

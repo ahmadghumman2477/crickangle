@@ -1,4 +1,4 @@
-(()=>{let cur='',timer;
+(()=>{let cur='',sex='All',timer;
   const load=async()=>{
   const box=document.getElementById('tk');if(!box)return;
   const sec=box.closest('section'),tabs=document.getElementById('tk-tabs');
@@ -16,9 +16,11 @@
   box.classList.remove('msg');title.textContent=list.some(isLive)?'Live scores':'Scores';
   const names=[...new Set(list.map(m=>mParts(m).series))].slice(0,6);if(cur&&!names.includes(cur))cur='';
   const draw=()=>{const x=box.scrollLeft;
-    tabs.innerHTML=['',...names].map((n,i)=>`<button class="${n===cur?'on':''}" data-i="${i}">${n?mEsc(n):'Matches'} (${n?list.filter(m=>mParts(m).series===n).length:list.length})</button>`).join('');
-    tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=['',...names][b.dataset.i];draw()});
-    box.innerHTML=list.filter(m=>!cur||mParts(m).series===cur).map(matchCard).join('');box.scrollLeft=x};
+    const fits=m=>sex==='All'||/women/i.test(m.name+(m.teams||[]).join())===(sex==='Women');
+    tabs.innerHTML='<span class="gtabs">'+['All','Men','Women'].map(g=>`<button data-g="${g}" class="${g===sex?'on':''}">${g}</button>`).join('')+'</span>'+'<select aria-label="Series">'+['',...names].map((n,i)=>`<option value="${i}"${n===cur?' selected':''}>${n?mEsc(n):'All series'} (${list.filter(m=>fits(m)&&(!n||mParts(m).series===n)).length})</option>`).join('')+'</select>';
+    const se=tabs.querySelector('select');if(se)se.onchange=()=>{cur=['',...names][se.value];draw()};
+    tabs.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{sex=b.dataset.g;cur='';draw()});
+        box.innerHTML=list.filter(m=>fits(m)&&(!cur||mParts(m).series===cur)).map(matchCard).join('')||`<p>No ${sex.toLowerCase()}’s matches right now.</p>`;box.scrollLeft=x};
   draw();
   const tiles=document.getElementById('seriestiles'),groups=new Map();
   for(const m of data.filter(m=>imp(m)>1&&(isLive(m)||isUpcoming(m)))){const k=mParts(m).series;if(k!=='Other matches'){if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m)}}

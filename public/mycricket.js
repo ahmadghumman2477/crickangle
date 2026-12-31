@@ -13,7 +13,7 @@
   });
   function draw(){
     buttons.forEach(b=>b.setAttribute('aria-pressed',mine.includes(b.dataset.yc)));
-    if(!mine.length){list.innerHTML='';return}
+    if(!mine.length){list.innerHTML=(tours||[]).filter(t=>t.start>Date.now()).sort((a,b)=>a.start-b.start).slice(0,3).map(t=>`<a class="yc-row" href="/fixtures#tour=${encodeURIComponent(t.key)}"><b>${x(t.away)} tour of ${x(t.home)}${t.women?' (Women)':''}</b><time>${x(t.date)}</time></a>`).join('');return}
     const all=mine.map(t=>`<a href="/fixtures?team=${encodeURIComponent(t)}#schedule">${x(t)} fixtures</a>`).join('');
     let rows='<p>Loading tours…</p>';
     if(tours===null)rows='<p>Tours could not be loaded. Use the team links below.</p>';
@@ -33,7 +33,7 @@
     ev.append(d);
   }
   draw();
-  fetch('/api/tours').then(r=>r.ok?r.json():Promise.reject()).then(j=>tours=j.items||[]).catch(()=>tours=null).then(()=>{draw();calendar()});
+  fetch('/api/tours').then(r=>r.ok?r.json():Promise.reject()).then(j=>tours=j.items||[]).catch(()=>tours=null).then(()=>{draw()});
   // keep the module below Scores even when a saved Studio layout reorders the page
   const scores=document.querySelector('main.home>.scores');
   if(scores&&window.siteInfo)siteInfo().then(s=>setTimeout(()=>{if(!s?.layout?.order?.includes('Your cricket')){const top=document.getElementById('tops');if(top){scores.after(top);top.after(box)}else scores.after(box)}})).catch(()=>{});
@@ -57,11 +57,9 @@
   const go=n=>box.scrollTo({left:(n+items.length)%items.length*box.clientWidth,behavior:'smooth'});
   const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;bar.append(b);return b};
   const dots=items.map((s,n)=>btn(s.dataset.name,()=>go(n)));
-  const pause=btn('',()=>{paused=!paused;mark()});
-  const mark=()=>{dots.forEach((d,n)=>d.setAttribute('aria-current',n===i));pause.textContent=paused?'Play':'Pause'};
+  const mark=()=>{dots.forEach((d,n)=>d.setAttribute('aria-current',n===i))};
   box.addEventListener('scroll',()=>{i=Math.round(box.scrollLeft/(box.clientWidth||1));mark()},{passive:true});
   const wrap=box.parentElement;
   for(const [on,off] of [['mouseenter','mouseleave'],['focusin','focusout'],['touchstart','touchend']]){wrap.addEventListener(on,()=>hold=true,{passive:true});wrap.addEventListener(off,()=>hold=false)}
   box.after(bar);mark();
-  setInterval(()=>{if(!paused&&!hold&&!document.hidden)go(i+1)},6000);
 })();

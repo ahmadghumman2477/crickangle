@@ -7,9 +7,9 @@ const card=i=>`<a class="card" href="/story/${i.id}">${pic(i)}<small>${esc(i.cat
 const row=i=>`<a class="row" href="/story/${i.id}">${i.img&&i.imgOk?pic(i)+'</div>':''}<div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><small>${esc(i.category)} • ${meta(i)}${i.author?' • '+esc(i.author):''}</small><em class="rfs">Read full story ›</em></div></a>`;
 // Homepage top block: 1 big story and up to 3 next ones. A story with no picture becomes a text card.
 const shot=(i,first)=>i.img&&i.imgOk?`<img src="/api/img/${i.id}" alt="" width="640" height="360" style="object-position:${pos(i)}"${first?' fetchpriority="high"':' loading="lazy"'}>`:'';
-const lead=i=>`<a class="lead1${i.img&&i.imgOk?'':' txt'}" href="/story/${i.id}">${shot(i,true)}<span class="tx"><small>${esc(i.category)}</small><h1>${esc(i.title)}</h1><p>${esc(i.summary)}</p></span></a>`;
-const mini=i=>`<a class="mini${i.img&&i.imgOk?'':' txt'}" href="/story/${i.id}">${shot(i)}<span><small>${esc(i.category)}</small><h3>${esc(i.title)}</h3></span></a>`;
-const tops=list=>lead(list[0])+(list.length>1?`<div class="side">${list.slice(1).map(mini).join('')}</div>`:'');
+const lead=i=>`<a class="lead1${i.img&&i.imgOk?'':' txt'}" href="/story/${i.id}">${shot(i,true)}<span class="tx"><small>${esc(i.category)}</small><h1>${esc(i.title)}</h1><p>${esc(i.summary)}</p><em>${meta(i)}</em></span></a>`;
+const mini=i=>`<a class="mini${i.img&&i.imgOk?'':' txt'}" href="/story/${i.id}">${shot(i)}<span><small>${esc(i.category)}</small><h3>${esc(i.title)}</h3><em>${meta(i)}</em></span></a>`;
+const tops=list=>'<div class="th"><h2>Top stories</h2><a href="/latest">All news →</a></div>' + lead(list[0])+(list.length>1?`<div class="side">${list.slice(1).map(mini).join('')}</div>`:'');
 function pick(all){
   const titles=new Set(),items=all.filter(i=>{const k=i.title.toLowerCase().replace(/[^a-z0-9]/g,'');return !titles.has(k)&&titles.add(k)}).sort((a,b)=>b.at-a.at);
   const first=items.find(i=>i.hero)||items[0],others=items.filter(i=>i!==first);
