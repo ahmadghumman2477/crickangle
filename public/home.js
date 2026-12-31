@@ -2,22 +2,14 @@
 (()=>{
   const x=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),el=id=>document.getElementById(id);
   const json=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch{return null}};
-  const site=json('/api/site');
+  const site=window.siteInfo?siteInfo():json('/api/site');
 
   // photos uploaded in the Studio
   site.then(s=>{for(const [k,v] of Object.entries(s?.photos||{}))document.querySelectorAll(`[data-slot="${k}"]`).forEach(n=>{n.style.setProperty('--photo',`url(/api/img/slot-${k}?v=${v})`);n.classList.add('has-photo')})});
 
-  // next international match
-  json('/api/all').then(j=>{
-    const next=(j?.data||[]).filter(m=>imp(m)>2&&isUpcoming(m)).sort((a,b)=>_mt(a)-_mt(b))[0],box=el('coming');
-    if(!box||!next)return;
-    box.href='/fixtures#card='+encodeURIComponent(next.id);
-    box.innerHTML=`<h4>Coming up</h4><div class="vs">${next.teams.slice(0,2).map(t=>`<span>${mBadge(next,t)}<b>${x(t)}</b></span>`).join('<i>vs</i>')}</div><p>${x(mWhen(next))}</p><p><small>${x(mParts(next).desc||mParts(next).series)}</small></p>`;
-  });
-
   // upcoming tours: one large, the rest as rows
-  json('/api/tours').then(j=>{
-    const box=el('ntl');if(!box)return;
+  if(el('ntl'))json('/api/tours').then(j=>{
+    const box=el('ntl');
     const list=(j?.items||[]).filter(t=>t.start>Date.now()-10*864e5).slice(0,5);
     if(!list.length){box.innerHTML='<p>The tour list is unavailable right now.</p>';return}
     const url=t=>'/fixtures#tour='+encodeURIComponent(t.key),games=t=>t.games.map(g=>g.n+' '+g.f+(g.n>1?'s':'')).join(', '),name=t=>`${t.away} tour of ${t.home}${t.women?' (Women)':''}`;

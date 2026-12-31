@@ -27,3 +27,6 @@ function imp(m){const n=m.name||'',t=m.teams||[];if(m.admin)return 5;if(/softbal
   if(!women&&(nat||/\bicc\b|world cup|tour of|tri[- ]?series|asia cup|champions trophy/i.test(n)))return 4;
   if(women&&(/\bicc\b|world cup|tour of|asia cup/i.test(n)||t.every(x=>_NAT.test(String(x).replace(/\s+(women|under[- ]?\d+|u\d+)$/i,'').trim()))))return 3;
   if(/premier league|big bash|super league|\b(ipl|psl|bbl|bpl|cpl|lpl|mlc|sa20|ilt20)\b|t20 league|ranji|vijay hazare|syed mushtaq/i.test(n))return 2;return 1}
+
+// Site settings are downloaded once and shared by every script on the page
+globalThis.siteInfo=()=>globalThis.siteData||(globalThis.siteData=fetch('/api/site').then(r=>r.ok?r.json():null).catch(()=>null));

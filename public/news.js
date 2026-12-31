@@ -4,43 +4,35 @@ const when=i=>{const h=Math.floor((Date.now()-i.at)/36e5);return h<1?'Just now':
 const pic=i=>`<div class="ph" style="${i.img?'--img:url(/api/img/'+i.id+');background-position:'+pos(i):''}">`;
 const meta=i=>`${when(i)}${i.read?' · '+i.read+' min read':''}`;
 const card=i=>`<a class="card" href="/story/${i.id}">${pic(i)}<small>${esc(i.category)}</small></div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><p class="meta"><small>${meta(i)}</small></p></a>`;
-const row=i=>`<a class="row" href="/story/${i.id}">${pic(i)}</div><div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><small>${esc(i.category)} • ${meta(i)}${i.author?' • '+esc(i.author):''}</small><em class="rfs">Read full story ›</em></div></a>`;
+const row=i=>`<a class="row" href="/story/${i.id}">${i.img&&i.imgOk?pic(i)+'</div>':''}<div><h3>${esc(i.title)}</h3><p>${esc(i.summary)}</p><small>${esc(i.category)} • ${meta(i)}${i.author?' • '+esc(i.author):''}</small><em class="rfs">Read full story ›</em></div></a>`;
+// Homepage top block: 1 big story and up to 3 next ones. A story with no picture becomes a text card.
+const shot=(i,first)=>i.img&&i.imgOk?`<img src="/api/img/${i.id}" alt="" width="640" height="360" style="object-position:${pos(i)}"${first?' fetchpriority="high"':' loading="lazy"'}>`:'';
+const lead=i=>`<a class="lead1${i.img&&i.imgOk?'':' txt'}" href="/story/${i.id}">${shot(i,true)}<span class="tx"><small>${esc(i.category)}</small><h1>${esc(i.title)}</h1><p>${esc(i.summary)}</p></span></a>`;
+const mini=i=>`<a class="mini${i.img&&i.imgOk?'':' txt'}" href="/story/${i.id}">${shot(i)}<span><small>${esc(i.category)}</small><h3>${esc(i.title)}</h3></span></a>`;
+const tops=list=>lead(list[0])+(list.length>1?`<div class="side">${list.slice(1).map(mini).join('')}</div>`:'');
+function pick(all){
+  const titles=new Set(),items=all.filter(i=>{const k=i.title.toLowerCase().replace(/[^a-z0-9]/g,'');return !titles.has(k)&&titles.add(k)}).sort((a,b)=>b.at-a.at);
+  const first=items.find(i=>i.hero)||items[0],others=items.filter(i=>i!==first);
+  const next=[...others].sort((a,b)=>(!!b.feat)-(!!a.feat)||(a.feat?(a.order||99)-(b.order||99):0)||b.at-a.at).slice(0,3);
+  const rest=others.filter(i=>!next.includes(i));
+  return{items,top:first?[first,...next]:[],latest:rest.slice(0,6)};
+}
 async function load(q){try{return(await(await fetch('/api/news'+(q?'?q='+encodeURIComponent(q):''))).json()).items}catch{return null}}
 (async()=>{
-  const nl=qs('#nl'),nfeat=qs('#nfeat'),feat=qs('#feat'),lat=qs('#lat'),hero=qs('.hero');
-  if(!(nl||feat||lat||hero))return;
+  const nl=qs('#nl'),nfeat=qs('#nfeat'),lat=qs('#lat'),top=qs('#tops');
+  if(!(nl||lat||top))return;
   const all=await load();if(!all)return;
-  const titles=new Set(),items=all.filter(i=>{const k=i.title.toLowerCase().replace(/[^a-z0-9]/g,'');return !titles.has(k)&&titles.add(k)});
-  // Banner first, then Featured, then Latest: each story is used once on the homepage
-  const used=new Set(),take=(list,n)=>{const r=list.filter(i=>!used.has(i.id)).slice(0,n);r.forEach(i=>used.add(i.id));return r};
-  const hs=items.length?take([items.find(i=>i.hero)||items[0]],1):[];
-  if(hero&&items.length){
-    const box=hero.querySelector('.w'),D=4000;
-    let hp=hero.querySelector('.hp');if(!hp){hp=document.createElement('div');hp.className='hp';hero.prepend(hp)}
-    box.innerHTML=hs.map((i,k)=>`<div class="slide"${k?' hidden':''}><small>${esc(i.category)}</small><h1>${esc(i.title)}</h1><p>${esc(i.summary)}</p><a class="btn" href="/story/${i.id}">Read full story</a></div>`).join('')+'<div class="nav"><button type="button" class="prev" aria-label="Previous story">‹</button><button type="button" class="next" aria-label="Next story">›</button></div><div id="bars">'+hs.map((_,k)=>`<button aria-label="Story ${k+1}"><i></i></button>`).join('')+'</div>';
-    const sl=[...box.querySelectorAll('.slide')],bt=[...box.querySelectorAll('#bars button')];let k=0,tm;
-    const rail=qs('#rail');if(rail&&hs.length>1){rail.innerHTML=hs.slice(0,3).map(i=>`<button type="button">${pic(i)}</div><b>${esc(i.title)}</b></button>`).join('');rail.hidden=false}
-    const show=j=>{k=j;sl.forEach((s,x)=>s.hidden=x!==j);bt.forEach(b=>b.className='');void box.offsetWidth;bt.forEach((b,x)=>b.className=x<j?'done':x===j?'on':'');const i=hs[j];hp.style.backgroundImage=i.img?'url(/api/img/'+i.id+')':'none';hp.style.backgroundPosition=pos(i);hp.classList.remove('z');void hp.offsetWidth;hp.classList.add('z');rail?.querySelectorAll('button').forEach((b,x)=>b.classList.toggle('on',x===j))};
-    const run=()=>{clearTimeout(tm);if(hs.length>1)tm=setTimeout(()=>{show((k+1)%hs.length);run()},D)};
-    bt.forEach((b,x)=>b.onclick=()=>{show(x);run()});
-    rail?.querySelectorAll('button').forEach((b,x)=>b.onclick=()=>{show(x);run()});
-    if(hs.length<2)box.querySelector('.nav').hidden=true;
-    box.querySelector('.prev').onclick=()=>{show((k+hs.length-1)%hs.length);run()};box.querySelector('.next').onclick=()=>{show((k+1)%hs.length);run()};
-    hero.onmouseenter=()=>{clearTimeout(tm);hero.classList.add('paused')};hero.onmouseleave=()=>{hero.classList.remove('paused');show(k);run()};
-    show(0);run();
-  }
+  const chosen=pick(all),items=chosen.items;
+  const used=new Set([...chosen.top,...chosen.latest].map(i=>i.id)),take=(list,n)=>{const r=list.filter(i=>!used.has(i.id)).slice(0,n);r.forEach(i=>used.add(i.id));return r};
+  if(top&&items.length){top.innerHTML=tops(chosen.top);top.dataset.n=chosen.top.length}
   if(items.length){
-    const fill=(el,list,draw)=>{if(!el)return;el.closest('section').hidden=!list.length;el.innerHTML=list.map(draw).join('')};
-    // Latest is newest first; Featured is your picks that are not already on the page
-    fill(lat,take(items,6),row);
-    fill(feat,take(items.filter(i=>i.feat).sort((a,b)=>(a.order||99)-(b.order||99)),4),card);
-    if(feat)feat.dataset.n=feat.children.length;
+    if(lat){lat.closest('section').hidden=!chosen.latest.length;lat.innerHTML=chosen.latest.map(row).join('')}
     const box=qs('#topics');
     if(box){
       const blocks=[['Analysis',/analysis|opinion/i],['Pakistan',/pakistan/i],['India',/\bindia/i],['Leagues',/league|\bipl\b|\bpsl\b|\bbbl\b|big bash/i]]
         .map(([name,re])=>[name,take(items.filter(i=>re.test(i.category+' '+i.title)),3)]).filter(([,list])=>list.length);
       box.innerHTML=blocks.map(([name,list])=>`<div><h3>${name}</h3>${list.map(i=>`<a href="/story/${i.id}">${esc(i.title)}</a>`).join('')}</div>`).join('');
-      box.closest('section').hidden=!blocks.length;
+      box.closest('section').hidden=blocks.reduce((n,[,list])=>n+list.length,0)<3;
     }
   }
   if(nl){

@@ -20,7 +20,7 @@ async function compact(){
   box.innerHTML=tabs('g',[['Men','Men'],['Women','Women']],g)+' '+tabs('f',FM[g],f)+'<div id="rt">Loading…</div>';
   wire(compact);
   const mine=++ticket,d=await teams(g,f);if(mine!==ticket)return;
-  document.getElementById('rt').innerHTML=d?teamTable(d.teams.slice(0,limit),false)+`<p><small>${d.date?'ICC ratings, '+e(d.date)+'. ':''}<a href="/rankings">View all rankings</a></small></p>`:none('Team');
+  document.getElementById('rt').innerHTML=d?teamTable(d.teams.slice(0,limit),false)+`<p><small>Source: <a href="https://en.wikipedia.org/wiki/ICC_${g==='Men'?'Men':'Women'}%27s_${f==='test'?'Test':g==='Men'?f==='odi'?'ODI':'T20I':'ODI_and_T20I'}_Team_Rankings" target="_blank" rel="noopener">Wikipedia</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>)${d.date?' · updated '+e(d.date):''}. <a href="/rankings">View all rankings</a></small></p>`:none('Team');
 }
 function wire(redraw){
   box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{g=b.dataset.g;if(!FM[g].some(x=>x[0]===f))f='odi';if(!FM[g].some(x=>x[0]===sideF))sideF=f;redraw()});
