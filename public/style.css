@@ -754,3 +754,16 @@ header .hs input{transition:width .35s cubic-bezier(.2,.8,.2,1),background-color
 .cl p .badge{width:24px;height:24px;font-size:9px}.cl p b{white-space:nowrap}
 .cl em{display:block;font-style:normal;font-size:13px;color:var(--link)}.cl em.live{color:#c62828}
 .cl nav{margin-top:8px;font-size:13px}.cl nav a{color:var(--link);text-decoration:none}
+
+.maintabs a.icc{padding:10px 14px;white-space:nowrap;text-decoration:none;color:inherit;font:600 13px Inter,sans-serif}
+/* Compact homepage score boxes */
+.home-page .trow .mc{flex:0 0 260px!important;padding:10px 12px!important;min-height:0!important}
+.home-page .trow .mc-top{display:flex;gap:8px;margin:0 0 4px;font-size:11px}
+.home-page .trow .mc-top>:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-page .trow .mrow{margin:3px 0!important;padding:0!important;min-height:0!important;align-items:center}
+.home-page .trow .mrow :is(.mname,b){font-size:14px!important;line-height:1.25}
+.home-page .trow .mrow small{font-size:11px;margin:0}
+.home-page .trow .mrow :is(.fl,.badge){width:20px;height:15px;font-size:8px}.home-page .trow .mrow .badge{height:20px}
+.home-page .trow .mc-res{margin:6px 0 0!important;font-size:12px;min-height:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-page .trow .mc-foot{margin:6px 0 0!important;padding:6px 0 0!important;font-size:12px}
+@media(max-width:700px){.home-page #tk-tabs,.home-page .tknav{display:none!important}.home-page .trow .mc{flex-basis:82%!important}}

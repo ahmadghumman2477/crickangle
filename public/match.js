@@ -54,12 +54,12 @@ function mAge(m){
 function matchCard(m){
   const kind=m.matchEnded?'res':isLive(m)?'live':'up',p=mParts(m),sc=mScores(m),st=String(m.status||'').toLowerCase();
   const win=kind==='res'&&/won/.test(st)?(m.teams||[]).findIndex(t=>st.startsWith(t.toLowerCase()+' won')):-1;
-  const where=[p.desc,String(m.venue||'').split(',').pop().trim()].filter(Boolean).join(' • ')||p.series;
+  const where=[p.desc,p.series==='Other matches'?String(m.venue||'').split(',').pop().trim():p.series].filter(Boolean).join(' • ');
   const card='/fixtures#card='+encodeURIComponent(m.id);
   const sched=p.series==='Other matches'?'':`/fixtures?series=${encodeURIComponent(p.series)}${/^[0-9a-f-]{36}$/i.test(m.series_id||'')?'&sid='+m.series_id:''}#schedule`;
   const link=`<a href="${mEsc(card)}">${kind==='up'?'Match info':'Scorecard'}</a>`+(sched?`<a href="${mEsc(sched)}">Schedule</a>`:'')+(kind==='up'?`<span class="mc-when">${mEsc(mWhen(m))}</span>`:'');
   return `<div class="mc" data-href="${mEsc(card)}"><div class="mc-top"><span class="st ${kind==='live'?'live':kind}">${/abandon|no result/.test(st)?'Abandoned':/postpone/.test(st)?'Postponed':/cancel/.test(st)?'Cancelled':/delay|rain stop/.test(st)&&kind!=='res'?'Delayed':{res:'Result',live:'Live',up:'Upcoming'}[kind]}</span><span>${mEsc(where)}</span></div>`+
-  (m.teams||[]).slice(0,2).map((n,i)=>mRow(n,kind==='up'?'':sc[i]?.r||'',kind==='up'?'':[sc[i]?.p,sc[i]?.o&&'('+sc[i].o+')'].filter(Boolean).join(' '),mBadge(m,n),win>=0&&win!==i)).join('')+
+  (m.teams||[]).slice(0,2).map((n,i)=>mRow(n,kind==='up'||(sc[i]?.r==='0/0'&&!sc[i]?.o)?'':sc[i]?.r||'',kind==='up'?'':[sc[i]?.p,sc[i]?.o&&'('+sc[i].o+')'].filter(Boolean).join(' '),mBadge(m,n),win>=0&&win!==i)).join('')+
   `<p class="mc-res" title="${mEsc(m.status)}">${mEsc(mStatus(m,kind))}</p>${mAge(m)}<div class="mc-foot">${link}</div></div>`;
 }
 // A tap anywhere on a score box opens its scorecard
