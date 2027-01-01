@@ -37,3 +37,31 @@ const b=document.createElement('button');b.type='button';b.className='bclose';b.
 {const row=$('.home-page .yc-teams');if(row){const w=document.createElement('div');w.className='ycar';row.before(w);for(const [t,n] of [['‹',-1],['row'],['›',1]]){if(!n){w.append(row);continue}const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',n<0?'Previous teams':'More teams');b.onclick=()=>row.scrollBy({left:n*320,behavior:'smooth'});w.append(b)}}}
 {const tk=$('.home-page #tk');if(tk){const paint=()=>tk.querySelectorAll('.mname>:first-child:not(.full)').forEach(b=>{if(b.tagName==='IMG')return;const h=[...b.parentNode.textContent].reduce((n,c)=>(n*31+c.charCodeAt(0))%360,7);b.style.background=`hsl(${h} 65% 35%)`;b.style.color='#fff'});new MutationObserver(paint).observe(tk,{childList:true});paint()}}
 {const row=document.querySelector('.home-page .yc-teams');if(row){const b=document.createElement('button');b.type='button';b.className='ymore';b.textContent='More teams +';b.onclick=()=>{b.textContent=row.classList.toggle('all')?'Fewer teams −':'More teams +'};(row.closest('.ycar')||row).after(b)}}
+
+(()=>{if(!$('.home-page main'))return;
+const el=(t,c,h)=>{const n=document.createElement(t);n.className=c;if(h)n.innerHTML=h;return n};
+const e=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// score arrows, no "updated" line
+const tk=$('#tk');if(tk){const nav=el('div','tknav');for(const [t,d] of [['‹',-1],['›',1]]){const b=el('button','',t);b.type='button';b.setAttribute('aria-label',d<0?'Previous matches':'More matches');b.onclick=()=>tk.scrollBy({left:d*tk.clientWidth*.9,behavior:'smooth'});nav.append(b)}tk.before(nav);
+const clean=()=>tk.querySelectorAll('.mc *').forEach(n=>{if(!n.children.length&&/^Updated /.test(n.textContent))n.remove()});new MutationObserver(clean).observe(tk,{childList:true});clean()}
+// latest news, up to 10
+const top=$('[data-sec="Top story"]');fetch('/api/news').then(r=>r.json()).then(j=>{const items=(j.items||[]).slice(0,10);if(!top||!items.length)return;
+top.append(el('div','lnews',`<div class="head"><h2>Latest news</h2><a href="/latest">See all</a></div><div>${items.map(i=>`<a href="/story/${encodeURIComponent(i.id)}">${i.img&&i.imgOk?`<img src="/api/img/${encodeURIComponent(i.id)}" alt="" loading="lazy">`:'<i></i>'}<span><b>${e(i.title)}</b><small>${e(i.category||'News')}${i.at?' • '+new Date(i.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''}</small></span></a>`).join('')}</div>`))}).catch(()=>{});
+// following: tabs, confirm before unfollow, flags
+const row=$('.yc-teams');if(row){const chips=()=>[...row.querySelectorAll('[data-yc]')];
+const tabs=el('div','ftabs','<button type="button" class="on">All teams</button><button type="button">Following</button>');(row.closest('.ycar')||row).before(tabs);
+const count=()=>tabs.lastChild.textContent=`Following (${chips().filter(b=>b.getAttribute('aria-pressed')==='true').length})`;
+[...tabs.children].forEach((t,i)=>t.onclick=()=>{[...tabs.children].forEach(x=>x.classList.toggle('on',x===t));row.classList.toggle('mine',!!i)});
+const dlg=el('dialog','unf','<p></p><button type="button" value="no">Cancel</button><button type="button" value="yes">Unfollow</button>');document.body.append(dlg);
+row.addEventListener('click',ev=>{const b=ev.target.closest('[data-yc]');if(!b)return;
+if(b.getAttribute('aria-pressed')==='true'&&!b.dataset.ok){ev.stopPropagation();ev.preventDefault();dlg.querySelector('p').textContent=`Are you sure you want to unfollow ${b.dataset.yc}?`;dlg.onclick=x=>{const v=x.target.value;if(!v)return;dlg.close();if(v==='yes'){b.dataset.ok=1;b.click();delete b.dataset.ok}};dlg.showModal();return}
+b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');setTimeout(count)},true);
+setTimeout(count,300)}
+const list=$('.yc-list');if(list&&row){const flags=()=>list.querySelectorAll('.yc-row b:not([data-f])').forEach(b=>{b.dataset.f=1;const m=b.textContent.match(/^(.*?) tour of (.*?)(?: \(Women\))?$/);if(!m)return;const box=el('span','fl');for(const n of [m[1],m[2]]){const i=row.querySelector(`[data-yc="${CSS.escape(n)}"] img`);if(i)box.append(i.cloneNode())}b.before(box)});new MutationObserver(flags).observe(list,{childList:true});flags()}
+// tournament logos: shown when a file you are allowed to use is in /logos/
+document.querySelectorAll('.majors>div:last-child a').forEach(a=>{const i=new Image();i.alt=a.textContent;i.onload=()=>a.replaceChildren(i);i.src=`/logos/${a.pathname.split('/').pop()}.png`});
+// fan zone: second card beside the poll
+const duo=$('[data-sec="Quiz and polls"] .duo');if(duo){const teams=['Australia','India','South Africa','England','New Zealand','Pakistan','Sri Lanka','West Indies','Bangladesh','Afghanistan'];let pick=[];try{pick=JSON.parse(localStorage.getItem('semi27'))||[]}catch{}
+const card=el('div','card semi','<h3>World Cup 2027: your four semi-finalists</h3><div></div><p></p><a href="/predictions">Match predictions</a> <a href="/icc-events">ICC events</a> <a href="/fixtures">Upcoming tours</a>');duo.prepend(card);
+const draw=()=>{card.querySelector('div').replaceChildren(...teams.map(t=>{const b=el('button',pick.includes(t)?'on':'');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',pick.includes(t));b.onclick=()=>{pick=pick.includes(t)?pick.filter(x=>x!==t):pick.length<4?[...pick,t]:pick;try{localStorage.setItem('semi27',JSON.stringify(pick))}catch{}draw()};return b}));card.querySelector('p').textContent=`${pick.length} of 4 picked. Saved on this device.`};draw()}
+})();
