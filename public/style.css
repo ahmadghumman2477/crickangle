@@ -727,3 +727,17 @@ header{border-bottom:0!important;box-shadow:none!important}
 .ymore{border:1px solid var(--line);border-radius:999px;padding:0 20px}
 @media(max-width:600px){.home-page .yc{padding:14px}.home-page .yc-teams{grid-template-columns:1fr 1fr;gap:8px}.home-page .yc-teams>[data-yc]{min-height:44px;padding:0 8px;gap:7px;font-size:13px}.home-page .yc-teams>[data-yc]::after{content:'+';padding-left:7px;font-size:18px;border-left:0}.home-page .yc-teams>[data-yc][aria-pressed=true]::after{content:'✓'}.home-page .yc-teams img{width:22px}.ymore{width:100%}}
 @media(max-width:600px){.home-page .yc-head{display:flex;flex-wrap:wrap;column-gap:14px}.home-page .yc-head h2{width:100%}.home-page .yc-head a[href="/teams"]{margin:0}}
+
+/* Card headers must not stick like the site header */
+main header{position:static;z-index:auto}
+/* One calm card style: thin even border, no coloured bars */
+.home-page main :is(.panel,.card,.mc,.mini,.lead1,.qcard,.mc.live,.yc-row),.matchp :is(.card,.mc,.mc-head){border:1px solid var(--line)!important;box-shadow:0 2px 10px #0b1f2a0d!important}
+/* Quote sits on the page like other cards */
+.home-page main .quote{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow)}
+.home-page main .quote :is(h2,h3){color:var(--link)}.home-page main .quote span{color:var(--mut)}
+/* Search opens smoothly */
+header .hs input{transition:width .35s cubic-bezier(.2,.8,.2,1),background-color .25s}
+@media(prefers-reduced-motion:reduce){header .hs input{transition:none}}
+.mfilters:empty{display:none}
+.sr span{display:flex;gap:6px;min-height:18px}
+.fteam{cursor:pointer}

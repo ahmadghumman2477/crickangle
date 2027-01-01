@@ -68,7 +68,9 @@ function drawList(list){
 }
 const getJson=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch{return null}};
 const grid=l=>`<div class="mgrid">${l.map(matchCard).join('')}</div>`;
-const series=l=>`<div class="grid">${l.map(s=>`<a class="card" href="#series=${e(s.id)}"><h3>${e(s.name)}</h3><p>${e(s.startDate)} to ${e(s.endDate)}</p></a>`).join('')}</div>`;
+const sDate=(d,y)=>{const t=new Date(/^\d{4}-/.test(d)?d:d+' '+y);return isNaN(t)?e(d):t.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const sFlags=n=>{const T=['South Africa','New Zealand','West Indies','Sri Lanka','Australia','England','India','Pakistan','Bangladesh','Afghanistan','Ireland','Zimbabwe','Namibia','Nepal','Netherlands','Scotland'];return T.filter(t=>new RegExp('\\b'+t+'\\b').test(n)).slice(0,2).map(t=>flag(t)).join('')};
+const series=l=>`<div class="grid">${l.map(s=>{const y=String(s.startDate).slice(0,4);return `<a class="card sr" href="#series=${e(s.id)}"><span>${sFlags(String(s.name))}</span><h3>${e(s.name)}</h3><p>${sDate(String(s.startDate),y)} – ${sDate(String(s.endDate),y)} ${/^\d{4}$/.test(y)?y:''}</p></a>`}).join('')}</div>`;
 const tourCard=t=>`<a class="card tour" href="#tour=${encodeURIComponent(t.key)}"><small>${e(t.date)}${t.women?' · Women':''}</small><h3>${flag(t.away)}${e(t.away)} <i>tour of</i> ${flag(t.home)}${e(t.home)}</h3><p>${t.games.map(g=>`<span>${g.n} ${e(g.f)}${g.n>1?'s':''}${g.r?' <b>'+e(g.r)+'</b>':''}</span>`).join('')}</p></a>`;
 async function teamView(){
   const [all,ev,tr]=await Promise.all([getJson('/api/all'),getJson('/api/events'),getJson('/api/tours')]),t=team.toLowerCase();
@@ -120,7 +122,8 @@ async function cardView(id){
   const ss=slug?(d&&id.startsWith('ss-')?d:await ssCard(slug,m)):null;
   if(ss){d=ss;info=ss}else if(/^[0-9a-f-]{36}$/i.test(id)){const card=await getJson('/api/card?id='+id);if(card?.data){d=card.data;info=d}}
   const inns=d?.scorecard||[],live=(info.matchStarted??m?.matchStarted)&&!(info.matchEnded??m?.matchEnded),v=x=>e(x??'–'),who=p=>p?.name?`<a href="/players?name=${encodeURIComponent(p.name)}">${e(p.name)}</a>`:'–';
-  const score=t=>(info.score||[]).filter(x=>String(x.inning||'').toLowerCase().startsWith(t.toLowerCase())&&!String(x.inning).includes(',')).map(x=>`${v(x.r)}/${v(x.w)} <small>(${v(x.o)})</small>`).join(' & ');
+  const score=t=>(info.score||[]).filter(x=>String(x.inning||'').toLowerCase().startsWith(t.toLowerCase())&&!String(x.inning).includes(',')).map(x=>`${x.r??'–'}/${x.w??'–'}`).join(' & ');
+  const overs=t=>(info.score||[]).filter(x=>String(x.inning||'').toLowerCase().startsWith(t.toLowerCase())).map(x=>x.o?`(${x.o} ov)`:'').join(' ');
   const table=(head,rows)=>`<div class="scroll"><table class="stats mt"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
   const sum=i=>{const t=(info.score||[]).find(x=>String(x.inning).toLowerCase()===String(i.inning).toLowerCase());if(!t)return '';const runs=(i.batting||[]).reduce((a,b)=>a+(+b.r||0),0),balls=Math.floor(t.o)*6+Math.round((t.o%1)*10);return `<p class="mc-total"><span>Extras ${t.r>=runs?t.r-runs:'–'}</span><b>Total ${v(t.r)}/${v(t.w)}</b><span>${v(t.o)} overs · Run rate ${balls?(t.r*6/balls).toFixed(2):'–'}</span></p>`};
   const bars=(title,rows)=>{const max=Math.max(1,...rows.map(r=>r[1]));return `<h3>${title}</h3>`+rows.map(([n,x,note])=>`<div class="mc-bar"><span>${n}</span><i><em style="width:${100*x/max}%"></em></i><b>${note}</b></div>`).join('')};
@@ -131,7 +134,7 @@ async function cardView(id){
     return `<div class="card"><h3>${e(i.inning||'Innings')}</h3>${bat.map(b=>`<p>${who(b.batsman)} <b>${v(b.r)}</b> <small>off ${v(b.b)}</small></p>`).join('')}<hr>${bowl.map(b=>`<p>${who(b.bowler)} <b>${v(b.w)}/${v(b.r)}</b> <small>in ${v(b.o)} overs</small></p>`).join('')}</div>`}).join('');
   const none='<p class="note">The batting and bowling card is not available for this match from our score feed.</p>';
   const facts=[['Status',info.status],['Toss',d?.tossWinner&&`${d.tossWinner} chose to ${d.tossChoice||''}`],['Format',info.matchType?.toUpperCase()],['Venue',info.venue],['Date',info.date]].filter(x=>x[1]);
-  return `<section class="mc-head">${live?'<span class="live">● LIVE</span>':''}<p>${e(info.name)}</p>${(info.teams||[]).map(t=>mRow(t,score(t),'',typeof flag==='function'?flag(t):'')).join('')}<p class="mc-status">${e(info.status)}</p></section>
+  return `<section class="mc-head">${live?'<span class="live">● LIVE</span>':''}<p>${e(info.name)}</p>${(info.teams||[]).map(t=>mRow(t,score(t),overs(t),typeof flag==='function'?flag(t):'')).join('')}<p class="mc-status">${e(info.status)}</p></section>
   <div class="mc-tabs" onclick="const b=event.target.closest('[data-p]');if(!b)return;this.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));this.parentElement.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==b.dataset.p);window.mcTab=b.dataset.p"><button type="button" class="on" data-p="s">Summary</button><button type="button" data-p="c">Scorecard</button><button type="button" data-p="t">Statistics</button><button type="button" data-p="i">Match info</button></div>
   <div data-pane="s">${best?'<div class="mc-best">'+best+'</div>':none}</div><div data-pane="c" hidden>${pick}${full||none}</div><div data-pane="t" hidden>${stats||none}</div><div data-pane="i" hidden><div class="card">${facts.map(([k,x])=>`<p><b>${k}:</b> ${e(x)}</p>`).join('')}</div></div>
   <p class="note">${ss?'Updates about every minute while live. <a href="https://sportscore.com/" rel="dofollow" target="_blank">Powered by SportScore</a>':'Scores may be delayed by about 20 minutes.'} <button type="button" class="btn" data-refresh>Refresh</button> <button type="button" class="btn" onclick="navigator.share?navigator.share({url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Share</button> Loaded ${new Date().toLocaleTimeString()}</p>`;
@@ -190,7 +193,7 @@ async function ssCard(slug,m){
     if(when&&Math.abs(Date.parse(x.time)-when)>6*864e5)return null;
     const used={home:0,away:0},score=[],scorecard=[];
     for(const i of list){
-      const side=['home','away'].find(k=>(x[k+'_innings']||[])[used[k]]?.runs===i.batting_runs)||(used.home<=used.away?'home':'away');
+      const side=['home','away'].find(k=>(x[k+'_innings']||[])[used[k]]?.runs===i.batting_runs)||['home','away'].filter(k=>(x[k+'_innings']||[])[used[k]]).sort((a,b)=>Math.abs(x[a+'_innings'][used[a]].runs-i.batting_runs)-Math.abs(x[b+'_innings'][used[b]].runs-i.batting_runs))[0]||(used.home<=used.away?'home':'away');
       const info=(x[side+'_innings']||[])[used[side]]||{},n=++used[side],name=`${x[side]} Inning ${n}`;
       const out=(i.batting||[]).filter(b=>b.out).length;
       score.push({inning:name,r:info.runs??i.batting_runs,w:Math.max(info.wickets||0,out),o:info.overs});

@@ -12,9 +12,9 @@ let qt;$('#q').oninput=e=>{clearTimeout(qt);const v=e.target.value.trim(),h=$('#
   const pl=$('#player');if(pl&&s.player){const p=s.player,add=(to,tag,text,cls)=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;to.append(x);return x};
     pl.textContent='';if(p.img){const i=add(pl,'img','');i.src='/api/img/player?v='+p.v;i.alt=p.name;i.width=160;i.height=200;i.loading='lazy'}
     const tx=add(pl,'div','','ptx');add(tx,'h4','Player spotlight');add(tx,'h3',p.name);if(p.team)add(tx,'small',p.team);if(p.note)add(tx,'p',p.note);if(p.credit)add(tx,'small','Photo: '+p.credit,'credit');add(tx,'span','View profile →','view');pl.hidden=false}
-  const day=(s.week||[])[new Date().getDay()]||{};if(day.quote){s.quote=day.quote;s.quoteBy=day.by}
+  const day=(s.week||[])[new Date().getDay()]||{};if(day.quote&&!s.quoteLabel){s.quote=day.quote;s.quoteBy=day.by}
   if(day.fact){const f=$('#fact');if(f){const put=()=>{if(f.dataset.w)return;f.dataset.w=1;f.innerHTML='<h4>Fact of the day</h4><p></p>';f.querySelector('p').textContent=day.fact;if(day.factTitle)f.querySelector('h4').textContent=day.factTitle;if(day.factDetail){const m=document.createElement('p');m.textContent=day.factDetail;f.append(m)}f.removeAttribute('href')};f.childElementCount?put():new MutationObserver((_,o)=>{o.disconnect();put()}).observe(f,{childList:true})}}
-  const q=$('#quote');if(q&&s.quote){q.querySelector('p').textContent='“'+s.quote+'”';q.querySelector('span').textContent=s.quoteBy||'';q.hidden=false}
+  const q=$('#quote');if(q&&s.quote){q.querySelector('p').textContent='“'+s.quote+'”';q.querySelector('span').textContent=s.quoteBy||'';q.hidden=false;if(s.quoteLabel){const h=q.querySelector('h3,h2');if(h)h.textContent=s.quoteLabel}}
 }).catch(()=>{});
 
 document.querySelectorAll('a[href="/fixtures#events"]').forEach(a=>a.insertAdjacentHTML('afterend','<a href="/world-test-championship">Test Championship</a>'));
@@ -42,7 +42,7 @@ const b=document.createElement('button');b.type='button';b.className='bclose';b.
 const el=(t,c,h)=>{const n=document.createElement(t);n.className=c;if(h)n.innerHTML=h;return n};
 const e=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // score arrows, no "updated" line
-const tk=$('#tk');if(tk){const nav=el('div','tknav');for(const [t,d] of [['‹',-1],['›',1]]){const b=el('button','',t);b.type='button';b.setAttribute('aria-label',d<0?'Previous matches':'More matches');b.onclick=()=>tk.scrollBy({left:d*tk.clientWidth*.9,behavior:'smooth'});nav.append(b)}tk.before(nav);
+const tk=$('#tk');if(tk){const nav=el('div','tknav');for(const [t,d] of [['‹',-1],['›',1]]){const b=el('button','',t);b.type='button';b.setAttribute('aria-label',d<0?'Previous matches':'More matches');b.onclick=()=>tk.scrollBy({left:d*tk.clientWidth*.9,behavior:'smooth'});nav.append(b)}tk.before(nav);const ends=()=>{const[a,b]=nav.children;a.style.visibility=tk.scrollLeft>4?'':'hidden';b.style.visibility=tk.scrollLeft<tk.scrollWidth-tk.clientWidth-4?'':'hidden'};tk.addEventListener('scroll',ends,{passive:true});addEventListener('resize',ends);new MutationObserver(ends).observe(tk,{childList:true});ends();
 const clean=()=>tk.querySelectorAll('.mc *').forEach(n=>{if(!n.children.length&&/^Updated /.test(n.textContent))n.remove()});tk.querySelectorAll('.mrow>b').forEach(b=>{if(!b.textContent.trim())b.textContent='–'});new MutationObserver(clean).observe(tk,{childList:true});clean()}
 // latest news, up to 10
 const top=$('[data-sec="Top story"]');fetch('/api/news').then(r=>r.json()).then(j=>{const items=(j.items||[]).slice(0,10);if(!top||!items.length)return;
