@@ -1,4 +1,4 @@
-const out=document.getElementById('out'),note=document.getElementById('note');
+const out=document.getElementById('out'),note=document.getElementById('note')||{};
 const e=mEsc;
 const table=(h,rows)=>`<div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${e(x)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 const bar=document.getElementById('filters');
@@ -7,12 +7,8 @@ const LEAGUE=/premier league|super league|big bash|t20 league|league t20|\bsa20\
 const intl=x=>!LEAGUE.test(x.name)&&(/\bicc\b|world cup|asia cup|champions trophy|tour of|tri[- ]?(series|nation)/i.test(x.name)||(x.teams?.length&&x.teams.every(t=>NATIONS.test(t.trim()))));
 const women=x=>/women/i.test(x.name+(x.teams||[]).join());
 // Three groups of filters that can be combined, for example T20 + Men + Leagues
-const GROUPS={
-  Format:{All:()=>true,T20:x=>x.matchType==='t20'||/t20/i.test(x.name),ODI:x=>x.matchType==='odi'||/\bodi\b/i.test(x.name),Test:x=>x.matchType==='test'||/\btest\b/i.test(x.name)},
-  Gender:{All:()=>true,Men:x=>!women(x),Women:women},
-  Competition:{All:()=>true,International:intl,Domestic:x=>!intl(x)&&!LEAGUE.test(x.name),Leagues:x=>LEAGUE.test(x.name)}
-};
-const picked={Format:'All',Gender:'All',Competition:'All'};
+const GROUPS={Show:{All:()=>true,International:intl,League:x=>LEAGUE.test(x.name),Domestic:x=>!intl(x)&&!LEAGUE.test(x.name),Women:women}};
+const picked={Show:'All'};
 const passes=m=>Object.entries(GROUPS).every(([g,o])=>o[picked[g]](m));
 const filtering=()=>Object.values(picked).some(v=>v!=='All');
 const params=new URLSearchParams(location.search),team=params.get('team'),only=params.get('series');
@@ -21,13 +17,19 @@ function drawFilters(redraw){
   bar.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{picked[b.dataset.g]=b.textContent;drawFilters(redraw);redraw()});
 }
 const zone=()=>{try{return new Intl.DateTimeFormat('en-GB',{timeZoneName:'short'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}catch{return 'your time'}};
-// Grouped by series, a few groups at a time
-function grouped(el,list,size=5){
+// Compact list grouped by series
+function line(m){
+  const live=isLive(m),done=!!m.matchEnded,p=mParts(m),sc=mScores(m),card='#card='+encodeURIComponent(m.id);
+  const meta=[p.desc,m.venue].filter(Boolean).join(' • ');
+  return `<article class="cl" data-href="/fixtures${card}">${meta?`<small>${e(meta)}</small>`:''}${(m.teams||[]).slice(0,2).map((n,i)=>{const x=sc[i]||{},r=(live||done)&&!(x.r==='0/0'&&!x.o)?[x.p,x.r,x.o&&'('+x.o.replace(' ov','')+')'].filter(Boolean).join(' '):'';return `<p>${mBadge(m,n)}<span>${e(n)}</span><b>${e(r)}</b></p>`}).join('')}
+<em class="${live?'live':done?'res':'up'}">${e(live||done?mStatus(m,live?'live':'res')||(live?'Match in progress':'Result'):mWhen(m)+' ('+zone()+')')}</em><nav><a href="${card}">${live?'Live score':done?'Scorecard':'Match info'}</a></nav></article>`;
+}
+function grouped(el,list,size=8){
   const groups=new Map();
   for(const m of list){const k=mParts(m).series;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m)}
   let shown=size;const all=[...groups];
   const draw=()=>{
-    el.innerHTML=all.slice(0,shown).map(([k,v])=>`<div class="series"><h3>${e(k)}</h3><div class="mgrid">${v.slice(0,12).map(matchCard).join('')}</div></div>`).join('')||`<p class="empty">No matches ${filtering()?'for these filters':'here'} right now.</p>`;
+    el.innerHTML=all.slice(0,shown).map(([k,v])=>`<section class="cg"><h3>${k==='Other matches'?e(k):`<a href="/fixtures?series=${encodeURIComponent(k)}#schedule">${e(k)}<i>›</i></a>`}</h3>${v.slice(0,12).map(line).join('')}</section>`).join('')||`<p class="empty">No matches ${filtering()?'for this filter':'here'} right now.</p>`;
     if(all.length>shown){el.insertAdjacentHTML('beforeend','<p class="center"><button type="button" class="more-btn">Load more</button></p>');el.querySelector('.more-btn').onclick=()=>{shown+=size;draw()}}
   };draw();
 }
@@ -52,13 +54,10 @@ const upCard=m=>{
 };
 function liveView(data){
   const draw=()=>{
-    const list=data.filter(passes),live=list.filter(isLive).sort((a,b)=>imp(b)-imp(a)||_mt(b)-_mt(a)),next=list.filter(isUpcoming).filter(m=>imp(m)>0).sort((a,b)=>_mt(a)-_mt(b));
-    const star=live[0]||[...next].sort((a,b)=>imp(b)-imp(a)||_mt(a)-_mt(b))[0];
-    const soon=next.filter(m=>m!==star).slice(0,8),other=live.filter(m=>m!==star);
-    out.querySelector('#view').innerHTML=(star?featured(star):'')+(live.length?'':`<p class="empty">No match is live right now${filtering()?' for these filters':''}.${star?' The next big match is shown above.':''}</p>`)+
-      (soon.length?`<div class="sec"><h2>Upcoming matches</h2><a href="#schedule">View full schedule ›</a></div><div class="upgrid">${soon.map(upCard).join('')}</div>`:'')+
-      (other.length?'<div class="sec"><h2>More live matches</h2></div><div id="list"></div>':'');
-    if(other.length)grouped(out.querySelector('#list'),other);
+    const list=data.filter(passes),live=list.filter(isLive).sort((a,b)=>imp(b)-imp(a)||_mt(b)-_mt(a));
+    const view=out.querySelector('#view'),show=live.length?live:list.filter(isUpcoming).sort((a,b)=>_mt(a)-_mt(b)).slice(0,8);
+    view.innerHTML=(live.length?'':'<p class="empty">No match is live right now. Coming up next:</p>')+'<div id="list"></div>';
+    grouped(view.querySelector('#list'),show);
   };
   drawFilters(draw);draw();
 }
@@ -145,8 +144,7 @@ async function show(quiet){
   const teamPage=team&&!['card','series'].includes(tab);
   document.querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===(tab==='tour'?'tours':tab)?'on':'');
   document.querySelector('.maintabs').hidden=!!teamPage;
-  note.hidden=!!teamPage||!['live','schedule','results'].includes(tab);
-  if(quiet!==true){out.textContent='Loading…';bar.innerHTML=''}
+    if(quiet!==true){out.textContent='Loading…';bar.innerHTML=''}
   const here=location.hash,all=['live','schedule','results'].includes(tab);
   try{
     if(teamPage){out.innerHTML=await teamView();return}
@@ -166,8 +164,6 @@ async function show(quiet){
     drawList(list);
   }catch{if(quiet!==true)out.innerHTML='<p class="empty">Scores are unavailable right now. The free daily limit may be used up. Please try again later.</p>';}
 }
-const refresh=document.getElementById('refresh');
-refresh.onclick=async()=>{refresh.disabled=true;refresh.textContent='Refreshing…';await show(true);refresh.disabled=false;refresh.textContent='Refresh'};
 // The live tab updates itself; the server's saved copy keeps provider calls within limits
 setInterval(()=>{if(!document.hidden&&['','#live'].includes(location.hash)&&!team&&!only)show(true)},45000);
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(only||team)location.href='/fixtures#'+b.dataset.t;else location.hash=b.dataset.t});

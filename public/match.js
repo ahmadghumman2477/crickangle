@@ -63,6 +63,6 @@ function matchCard(m){
   `<p class="mc-res" title="${mEsc(m.status)}">${mEsc(mStatus(m,kind))}</p>${mAge(m)}<div class="mc-foot">${link}</div></div>`;
 }
 // A tap anywhere on a score box opens its scorecard
-document.addEventListener('click',e=>{const box=e.target.closest('.mc[data-href]');if(box&&!e.target.closest('a,button')&&!String(getSelection()))location.href=box.dataset.href});
+document.addEventListener('click',e=>{const box=e.target.closest('.mc[data-href],.cl[data-href]');if(box&&!e.target.closest('a,button')&&!String(getSelection()))location.href=box.dataset.href});
 
 document.addEventListener('click',e=>{const t=e.target.closest('.fteam');if(!t||e.target.closest('a,button'))return;const a=t.parentElement.querySelector('a[href*="#card="]');if(a)location.href=a.href});
