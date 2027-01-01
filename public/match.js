@@ -7,6 +7,8 @@ function mParts(m){
 }
 function mBadge(m,n){
   const f=typeof flag==='function'?flag(n):'';if(f)return f;
+  const logo=(m.teamInfo||[]).find(x=>x.name===n)?.img;
+  if(logo&&!/icon512/.test(logo))return `<img class="fl logo-t" src="${mEsc(logo)}" alt="" width="24" height="24" loading="lazy">`;
   return `<span class="badge">${mEsc(n.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</span>`;
 }
 // Short team names for narrow cards

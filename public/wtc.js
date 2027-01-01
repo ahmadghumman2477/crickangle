@@ -46,3 +46,11 @@ fetch('https://en.wikipedia.org/w/api.php?format=json&origin=*&action=parse&prop
 }).catch(()=>{rows=[];$('wt').textContent='The points table cannot be loaded right now. You can still use the calculator.';$('wq').textContent='The chart needs the points table.';if(!list.length)$('ws').textContent='The schedule cannot be loaded right now.'});
 
 })();
+
+// Split the long page into three tabs
+(()=>{const main=document.getElementById('main'),heads=[...main.querySelectorAll(':scope>h2')];if(heads.length<2)return;
+const panes=heads.map(h=>{const p=document.createElement('section'),list=[h];for(let n=h.nextElementSibling;n&&n.tagName!=='H2';n=n.nextElementSibling)list.push(n);h.before(p);p.append(...list);h.hidden=true;return p});
+const bar=document.createElement('div');bar.className='wtc-tabs';
+const pick=i=>{panes.forEach((p,j)=>p.hidden=i!==j);[...bar.children].forEach((b,j)=>b.classList.toggle('on',i===j))};
+heads.forEach((h,i)=>{const b=document.createElement('button');b.type='button';b.textContent=['Points table','Race to final','Schedule and results'][i]||h.textContent;b.onclick=()=>pick(i);bar.append(b)});
+panes[0].before(bar);pick(0)})();

@@ -138,6 +138,18 @@ async function cardView(id){
   <div data-pane="s">${best?'<div class="mc-best">'+best+'</div>':none}</div><div data-pane="c" hidden>${pick}${full||none}</div><div data-pane="t" hidden>${stats||none}</div><div data-pane="i" hidden><div class="card">${facts.map(([k,x])=>`<p><b>${k}:</b> ${e(x)}</p>`).join('')}</div></div>
   <p class="note">${ss?'Updates about every minute while live. <a href="https://sportscore.com/" rel="dofollow" target="_blank">Powered by SportScore</a>':'Scores may be delayed by about 20 minutes.'} <button type="button" class="btn" data-refresh>Refresh</button> <button type="button" class="btn" onclick="navigator.share?navigator.share({url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Share</button> Loaded ${new Date().toLocaleTimeString()}</p>`;
 }
+// Stories beside an open match: linked ones first, then ones naming a team
+async function related(id){
+  const main=document.getElementById('main');let box=document.getElementById('rel');
+  if(!box){box=document.createElement('aside');box.id='rel';out.after(box)}
+  box.innerHTML='';main.classList.toggle('iscard',!!id);if(!id)return;
+  const [all,news]=await Promise.all([getJson('/api/all'),getJson('/api/news')]),m=(all?.data||[]).find(x=>x.id===id);
+  if(!m||location.hash!=='#card='+encodeURIComponent(id)&&location.hash!=='#card='+id)return;
+  const t=m.teams||[],pair=[...t].sort().join('|').toLowerCase(),items=(news?.items||[]).filter(i=>!i.draft);
+  const linked=items.filter(i=>String(i.match||'').split('|').sort().join('|').toLowerCase()===pair),named=items.filter(i=>!linked.includes(i)&&t.some(n=>i.title.toLowerCase().includes(n.toLowerCase())));
+  const list=[...linked,...named].slice(0,6);
+  if(list.length)box.innerHTML='<h2>Related stories</h2>'+list.map(i=>`<a href="/story/${e(i.id)}">${i.img&&i.imgOk?`<img src="/api/img/${e(i.id)}" alt="" loading="lazy">`:''}<span>${e(i.title)}</span></a>`).join('');
+}
 async function show(quiet){
   let [tab,...rest]=(location.hash.slice(1)||'live').split('='),id=rest.join('=')||undefined;
   if(tab==='upcoming')tab='schedule';
@@ -145,6 +157,7 @@ async function show(quiet){
   document.querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===(tab==='tour'?'tours':tab)?'on':'');
   document.querySelector('.maintabs').hidden=!!teamPage;
     if(quiet!==true){out.textContent='Loading…';bar.innerHTML=''}
+  if(quiet!==true)related(tab==='card'?id:'');
   const here=location.hash,all=['live','schedule','results'].includes(tab);
   try{
     if(teamPage){out.innerHTML=await teamView();return}

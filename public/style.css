@@ -767,3 +767,19 @@ header .hs input{transition:width .35s cubic-bezier(.2,.8,.2,1),background-color
 .home-page .trow .mc-res{margin:6px 0 0!important;font-size:12px;min-height:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-page .trow .mc-foot{margin:6px 0 0!important;padding:6px 0 0!important;font-size:12px}
 @media(max-width:700px){.home-page #tk-tabs,.home-page .tknav{display:none!important}.home-page .trow .mc{flex-basis:82%!important}}
+
+
+/* Homepage scores: no outer box, status lines level */
+.home-page main [data-sec="Live scores"].panel.scores{border:0!important;background:none!important;box-shadow:none!important;padding:0!important}
+.home-page .trow .mc{display:flex;flex-direction:column}.home-page .trow .mc-res{margin-top:auto!important;padding-top:6px}
+.logo-t{object-fit:contain;width:24px;height:24px}
+#rel:empty{display:none}#rel h2{font-size:var(--fs-l)}#rel a{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;font-weight:600;font-size:13px}#rel img{width:96px;height:64px;object-fit:cover;border-radius:6px;flex:none}
+@media(min-width:1000px){.matchp.iscard{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:24px;align-content:start}.matchp.iscard>*{grid-column:1/-1}.matchp.iscard>#out{grid-column:1;max-width:none}.matchp.iscard>#rel{grid-column:2}}
+/* World Test Championship */
+.wtc-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:18px 0}
+.wtc-tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:12px 16px;white-space:nowrap}.wtc-tabs button.on{border-bottom-color:var(--sky);color:var(--ink);background:none}
+.wtcp table.stats :is(th,td):nth-child(2){text-align:left}.wtcp table.stats :is(th,td):first-child{width:44px;text-align:center}
+.wtcp table.stats tr.q td{border-bottom:1px solid var(--line)!important}.wtcp table.stats tr.q td:first-child{box-shadow:inset 3px 0 0 var(--sky)}
+.wtcp .race{padding:14px 0;border-bottom:1px solid var(--line);row-gap:6px}.wtcp .race .rbar{height:8px;border-radius:8px;overflow:hidden}.wtcp .race .rbar :is(i,em){height:100%;border-radius:8px}
+/* Player spotlight stays inside the screen */
+.hspot,.hspot *{min-width:0;box-sizing:border-box}.hspot{overflow:hidden}.hspot .psearch{flex-wrap:wrap}.hspot .psearch input{flex:1 1 180px;width:100%}.hspot .pfeat{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}.hspot img{max-width:100%}
