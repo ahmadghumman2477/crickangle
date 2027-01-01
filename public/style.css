@@ -715,3 +715,15 @@ header{border-bottom:0!important;box-shadow:none!important}
 .home-page #tk .mc{display:flex;flex-direction:column}.home-page #tk .mc-res{margin-top:auto;padding-top:10px}.home-page #tk .mc-foot{margin-top:8px}
 .fhub>.card:not(.fnews){display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;align-content:start}.fhub>.card:not(.fnews)>:is(h3,p){grid-column:1/-1}.fhub .yc-row{margin:0!important;text-align:center;padding:18px 12px!important}.fhub .yc-row .fl{justify-content:center}.fhub .yc-row .fl>*{width:44px!important;height:30px!important}
 .sconfirm{display:block;margin-top:10px;padding:12px 24px;border:0;border-radius:999px;background:var(--sky);color:var(--navy);font-weight:700;cursor:pointer}.semi>div button:disabled{cursor:default;opacity:.45}.semi>div button.on:disabled{opacity:1}
+
+/* round 8: following */
+.home-page .yc{background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;padding:22px}[data-theme=dark] .home-page .yc{background:transparent}
+.home-page .yc-head a+a{border-left:1px solid var(--line);padding-left:16px}
+.home-page .ftabs{gap:8px;border-bottom:1px solid var(--line);padding-bottom:10px;margin:10px 0 14px}.home-page .ftabs button{padding:0 18px;border-radius:999px;text-decoration:none;opacity:.7}.home-page .ftabs button.on{background:var(--sky);color:var(--navy);opacity:1}
+.home-page .yc-teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:0}
+.home-page .yc-teams>[data-yc]{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:48px;margin:0;padding:0 14px;border-radius:12px;white-space:nowrap}
+.home-page .yc-teams>[data-yc]::after{margin-left:auto;padding-left:12px;border-left:1px solid var(--line);font-size:13px}
+.home-page .yc-teams.mine>[aria-pressed=true]{display:flex!important}
+.ymore{border:1px solid var(--line);border-radius:999px;padding:0 20px}
+@media(max-width:600px){.home-page .yc{padding:14px}.home-page .yc-teams{grid-template-columns:1fr 1fr;gap:8px}.home-page .yc-teams>[data-yc]{min-height:44px;padding:0 8px;gap:7px;font-size:13px}.home-page .yc-teams>[data-yc]::after{content:'+';padding-left:7px;font-size:18px;border-left:0}.home-page .yc-teams>[data-yc][aria-pressed=true]::after{content:'✓'}.home-page .yc-teams img{width:22px}.ymore{width:100%}}
+@media(max-width:600px){.home-page .yc-head{display:flex;flex-wrap:wrap;column-gap:14px}.home-page .yc-head h2{width:100%}.home-page .yc-head a[href="/teams"]{margin:0}}

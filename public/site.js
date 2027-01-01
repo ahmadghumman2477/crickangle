@@ -36,7 +36,7 @@ icon('Facebook','M13.500 22v-8h3l.5-3.500h-3.500V8.300c0-1 .4-1.800 2-1.800H17V3
 const b=document.createElement('button');b.type='button';b.className='bclose';b.textContent='✕';b.setAttribute('aria-label','Close breaking news');b.onclick=e=>{e.preventDefault();e.stopPropagation();try{localStorage.setItem('brk',id)}catch{}bar.remove()};bar.append(b)})).catch(()=>{});
 {const row=$('.home-page .yc-teams');if(row){const w=document.createElement('div');w.className='ycar';row.before(w);for(const [t,n] of [['‹',-1],['row'],['›',1]]){if(!n){w.append(row);continue}const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',n<0?'Previous teams':'More teams');b.onclick=()=>row.scrollBy({left:n*320,behavior:'smooth'});w.append(b)}}}
 {const tk=$('.home-page #tk');if(tk){const paint=()=>tk.querySelectorAll('.mname>:first-child:not(.full)').forEach(b=>{if(b.tagName==='IMG')return;const h=[...b.parentNode.textContent].reduce((n,c)=>(n*31+c.charCodeAt(0))%360,7);b.style.background=`hsl(${h} 65% 35%)`;b.style.color='#fff'});new MutationObserver(paint).observe(tk,{childList:true});paint()}}
-{const row=document.querySelector('.home-page .yc-teams');if(row){const b=document.createElement('button');b.type='button';b.className='ymore';b.textContent='More teams +';b.onclick=()=>{b.textContent=row.classList.toggle('all')?'Fewer teams −':'More teams +'};(row.closest('.ycar')||row).after(b)}}
+{const row=document.querySelector('.home-page .yc-teams');if(row){const b=document.createElement('button');b.type='button';b.className='ymore';b.textContent='More teams ⌄';b.onclick=()=>{b.textContent=row.classList.toggle('all')?'Fewer teams ⌃':'More teams ⌄'};(row.closest('.ycar')||row).after(b)}}
 
 (()=>{if(!$('.home-page main'))return;
 const el=(t,c,h)=>{const n=document.createElement(t);n.className=c;if(h)n.innerHTML=h;return n};
@@ -50,6 +50,7 @@ top.append(el('div','lnews',`<div class="head"><h2>Latest news</h2><a href="/lat
 // following: tabs, confirm before unfollow, flags
 const row=$('.yc-teams');if(row){const chips=()=>[...row.querySelectorAll('[data-yc]')];
 const tabs=el('div','ftabs','<button type="button" class="on">All teams</button><button type="button">Following</button>');(row.closest('.ycar')||row).before(tabs);
+tabs.firstChild.textContent=`All teams (${chips().length})`;
 const count=()=>tabs.lastChild.textContent=`Following (${chips().filter(b=>b.getAttribute('aria-pressed')==='true').length})`;
 [...tabs.children].forEach((t,i)=>t.onclick=()=>{[...tabs.children].forEach(x=>x.classList.toggle('on',x===t));row.classList.toggle('mine',!!i)});
 const dlg=el('dialog','unf','<p></p><button type="button" value="no">Cancel</button><button type="button" value="yes">Unfollow</button>');document.body.append(dlg);
