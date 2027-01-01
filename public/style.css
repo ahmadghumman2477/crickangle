@@ -792,4 +792,6 @@ header .hs input{transition:width .35s cubic-bezier(.2,.8,.2,1),background-color
 @media(max-width:700px){.home-page .tknav{display:none!important}}
 .home-page main>#quote{grid-column:1/-1}
 /* Test Championship banner spans the screen */
-.wtcp{padding-top:0}.wtcp header.whead{position:static;width:auto!important;max-width:none!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important;border-radius:0!important;padding:28px max(20px,calc(50vw - 570px))}
+.wtcp{padding-top:0}.wtcp .whead{width:100vw;margin-left:calc(50% - 50vw);border-radius:0;padding:28px max(20px,calc(50vw - 570px))}
+.home-page .scores .shead .tknav{position:static;display:flex;margin:0 14px 0 auto}
+@media(max-width:700px){.home-page .scores .shead .tknav{display:none}}

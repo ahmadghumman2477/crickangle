@@ -68,3 +68,13 @@ function matchCard(m){
 document.addEventListener('click',e=>{const box=e.target.closest('.mc[data-href],.cl[data-href]');if(box&&!e.target.closest('a,button')&&!String(getSelection()))location.href=box.dataset.href});
 
 document.addEventListener('click',e=>{const t=e.target.closest('.fteam');if(!t||e.target.closest('a,button'))return;const a=t.parentElement.querySelector('a[href*="#card="]');if(a)location.href=a.href});
+
+// A feed can keep saying "Innings Break" after the chase has started
+const mStatusRaw=mStatus;
+mStatus=function(m,kind){
+  const text=mStatusRaw(m,kind);if(!/innings? break/i.test(text))return text;
+  const s=mScores(m);if(s.length<2||!s.every(x=>parseFloat(x.o)>0))return text;
+  const out=x=>!String(x.r).includes('/'),first=out(s[0])?0:out(s[1])?1:parseFloat(s[0].o)>parseFloat(s[1].o)?0:1;
+  if(!out(s[first])&&parseFloat(s[0].o)===parseFloat(s[1].o))return text;
+  return `${m.teams[1-first]} chasing ${parseInt(s[first].r,10)+1}`;
+};
