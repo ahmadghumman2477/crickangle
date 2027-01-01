@@ -63,3 +63,13 @@
   for(const [on,off] of [['mouseenter','mouseleave'],['focusin','focusout'],['touchstart','touchend']]){wrap.addEventListener(on,()=>hold=true,{passive:true});wrap.addEventListener(off,()=>hold=false)}
   box.after(bar);mark();
 })();
+
+(()=>{const list=document.querySelector('.home-page .yc-list');if(!list)return;
+const e=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hub=document.createElement('div');hub.className='fhub';list.before(hub);
+hub.innerHTML='<div class="card"><h3>Next up</h3></div><div class="card"><h3>Team news</h3><div class="fnews"></div></div>';hub.firstChild.append(list);
+let news=[];const paint=()=>{const mine=[...document.querySelectorAll('[data-yc][aria-pressed="true"]')].map(b=>b.dataset.yc);
+const found=news.filter(i=>!mine.length||mine.some(t=>(i.title+' '+i.summary).includes(t))).slice(0,4);
+hub.querySelector('.fnews').innerHTML=(found.map(i=>`<a href="/story/${encodeURIComponent(i.id)}">${e(i.title)}</a>`).join('')||'<p>No news for your teams yet.</p>')+mine.map(t=>`<p class="flinks"><b>${e(t)}</b> <a href="/fixtures?team=${encodeURIComponent(t)}#schedule">Full schedule</a> <a href="/teams">Team profile</a> <a href="/players?q=${encodeURIComponent(t)}">Players</a></p>`).join('')};
+document.querySelectorAll('[data-yc]').forEach(b=>new MutationObserver(paint).observe(b,{attributes:true,attributeFilter:['aria-pressed']}));
+fetch('/api/news').then(r=>r.json()).then(j=>{news=j.items||[];paint()}).catch(paint)})();

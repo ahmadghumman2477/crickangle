@@ -13,7 +13,7 @@
   const num=document.getElementById('num');
   document.addEventListener('click',e=>{
     if(e.target.closest('a'))return;
-    if(num&&num.contains(e.target)){const n=num.querySelector('.big').textContent,t=num.querySelector('p').textContent;return show({dataset:{kicker:'Number crunching',title:n,text:t,full:num.dataset.full||''}})}
+    if(num&&num.contains(e.target)){const n=num.querySelector('.big').textContent,t=num.querySelector('p').textContent;return show({dataset:{kicker:'Stat of the Day',title:n,text:t,full:num.dataset.full||''}})}
     const el=e.target.closest('[data-info]');if(el)show({dataset:el.dataset,img:el.querySelector('img:not(.fl)')?.src});
   });
   if(num){num.dataset.info='';if(!num.dataset.full)num.dataset.full='Muttiah Muralitharan of Sri Lanka took 800 wickets in 133 Test matches between 1992 and 2010.\nHe was an off-spinner with an unusual wrist action that let him turn the ball sharply. He reached 800 with the very last ball he bowled in Test cricket, against India in Galle.\nShane Warne of Australia is next with 708.';}

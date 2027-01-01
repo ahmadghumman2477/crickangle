@@ -11,7 +11,11 @@
     timer=setTimeout(load,45000);return}
   const group=m=>m.matchEnded?2:isLive(m)?0:isUpcoming(m)?1:3;
   const old=m=>m.matchEnded&&Date.now()-_mt(m)>6*864e5;
-  const list=data.filter(m=>imp(m)>0&&group(m)<3&&!old(m)).sort((a,b)=>group(a)-group(b)||(group(a)===0?imp(b)-imp(a)||_mt(b)-_mt(a):(group(a)===1?_mt(a)-_mt(b):_mt(b)-_mt(a))||imp(b)-imp(a))).slice(0,30);
+  const nat=/^(india|pakistan|australia|england|south africa|new zealand|sri lanka|bangladesh|west indies|afghanistan|ireland|zimbabwe|namibia|nepal|netherlands|scotland|oman|uae|united arab emirates|usa|united states|canada|hong kong|kenya|uganda|indonesia|philippines|thailand|malaysia)( women| men)?$/i;
+  const level=m=>(m.teams||[]).length&&m.teams.every(n=>nat.test(n.trim()))?0:/league|premier|bbl|psl|ipl|sa20|ilt20|hundred/i.test(m.name+mParts(m).series)?1:2;
+  /* international live, league live, domestic live, then results and fixtures by level */
+  const rank=m=>{const g=group(m),l=level(m);return g===0?l:l===2?9:3+l*2+(g===2?0:1)};
+  const list=data.filter(m=>imp(m)>0&&group(m)<3&&!old(m)).sort((a,b)=>rank(a)-rank(b)||(group(a)===2?_mt(b)-_mt(a):_mt(a)-_mt(b))).slice(0,30);
   if(!list.length){say('<p>No matches today.</p>');timer=setTimeout(load,300000);return}
   box.classList.remove('msg');title.textContent=list.some(isLive)?'Live scores':'Scores';
   const names=[...new Set(list.map(m=>mParts(m).series))].slice(0,6);if(cur&&!names.includes(cur))cur='';
