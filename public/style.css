@@ -783,3 +783,13 @@ header .hs input{transition:width .35s cubic-bezier(.2,.8,.2,1),background-color
 .wtcp .race{padding:14px 0;border-bottom:1px solid var(--line);row-gap:6px}.wtcp .race .rbar{height:8px;border-radius:8px;overflow:hidden}.wtcp .race .rbar :is(i,em){height:100%;border-radius:8px}
 /* Player spotlight stays inside the screen */
 .hspot,.hspot *{min-width:0;box-sizing:border-box}.hspot{overflow:hidden}.hspot .psearch{flex-wrap:wrap}.hspot .psearch input{flex:1 1 180px;width:100%}.hspot .pfeat{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}.hspot img{max-width:100%}
+
+/* Homepage scores: no filter row, arrows beside the heading */
+.home-page #tk-tabs{display:none!important}
+.home-page .scores{position:relative}
+.home-page .tknav{position:absolute;top:0;right:120px;margin:0;gap:6px}
+.home-page .tknav button{width:34px;height:34px;padding:0}
+@media(max-width:700px){.home-page .tknav{display:none!important}}
+.home-page main>#quote{grid-column:1/-1}
+/* Test Championship banner spans the screen */
+.wtcp{padding-top:0}.wtcp .whead{width:100vw;margin-left:calc(50% - 50vw);border-radius:0;padding:28px max(20px,calc(50vw - 570px))}
