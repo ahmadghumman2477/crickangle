@@ -884,3 +884,8 @@ html,body{overflow-x:clip}
  .home-page .yc .yc-teams button[data-yc]::after{content:"+"!important}.home-page .yc .yc-teams button[data-yc][aria-pressed="true"]::after{content:"✓"!important}
  html,body{overflow-x:hidden}body{position:relative;width:100%}main.wtcp{overflow-x:clip;max-width:100%}.wtcp{overflow-wrap:anywhere}
 }
+
+.home-page .majors>div:last-child{display:flex!important;flex-wrap:wrap;height:40px!important;overflow:hidden;gap:0 24px}.home-page .majors>div:last-child>a{height:40px;white-space:nowrap}
+.allt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.allt a{padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;font-weight:700}
+.tpc{font-size:28px}.tmc progress{width:100%;accent-color:var(--sky)}.trophy{max-width:360px;width:100%;border-radius:12px}
+main.tour .wtc-tabs button{flex:0 1 auto}@media(max-width:700px){main.tour .wtc-tabs{display:flex}main.tour .wtc-tabs button{flex:1}}
