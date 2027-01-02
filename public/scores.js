@@ -136,7 +136,7 @@ async function cardView(id){
   return `<section class="mc-head">${live?'<span class="live">● LIVE</span>':''}<p>${e(info.name)}</p>${(info.teams||[]).map(t=>mRow(t,score(t),overs(t),typeof flag==='function'?flag(t):'')).join('')}<p class="mc-status">${e(info.status)}</p></section>
   <div class="mc-tabs" onclick="const b=event.target.closest('[data-p]');if(!b)return;this.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));this.parentElement.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==b.dataset.p);window.mcTab=b.dataset.p"><button type="button" class="on" data-p="s">Summary</button><button type="button" data-p="c">Scorecard</button><button type="button" data-p="t">Statistics</button><button type="button" data-p="i">Match info</button></div>
   <div data-pane="s">${best?'<div class="mc-best">'+best+'</div>':none}</div><div data-pane="c" hidden>${pick}${full||none}</div><div data-pane="t" hidden>${stats||none}</div><div data-pane="i" hidden><div class="card">${facts.map(([k,x])=>`<p><b>${k}:</b> ${e(x)}</p>`).join('')}</div></div>
-  <p class="note">${ss?'Updates about every minute while live. <a href="https://sportscore.com/" rel="dofollow" target="_blank">Powered by SportScore</a>':'Scores may be delayed by about 20 minutes.'} <button type="button" class="btn" data-refresh>Refresh</button> <button type="button" class="btn" onclick="navigator.share?navigator.share({url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>this.textContent='Link copied')">Share</button> Loaded ${new Date().toLocaleTimeString()}</p>`;
+  ${ss?'<p class="ss-credit"><a href="https://sportscore.com/" rel="dofollow" target="_blank">Powered by SportScore</a></p>':''}`;
 }
 // Stories beside an open match: linked ones first, then ones naming a team
 async function related(id){
@@ -150,6 +150,30 @@ async function related(id){
   const list=[...linked,...named].slice(0,6);
   if(list.length)box.innerHTML='<h2>Related stories</h2>'+list.map(i=>`<a href="/story/${e(i.id)}">${i.img&&i.imgOk?`<img src="/api/img/${e(i.id)}" alt="" loading="lazy">`:''}<span>${e(i.title)}</span></a>`).join('');
 }
+// An open match gets tabs that cover its own tournament only
+async function seriesBar(id){
+  document.getElementById('sbar')?.remove();document.getElementById('spane')?.remove();out.hidden=false;document.getElementById('rel')?.removeAttribute('hidden');
+  const head=document.querySelector('.maintabs');head.hidden=!!id;if(!id)return;
+  const res=await getJson('/api/all'),all=res?.data||[],m=all.find(x=>x.id===decodeURIComponent(id));
+  if(!location.hash.startsWith('#card=')||document.getElementById('sbar'))return;
+  if(!m||mParts(m).series==='Other matches'){head.hidden=false;return}
+  const key=x=>mParts(x).series.replace(/\s*\d{4}(-\d{2,4})?/g,'').trim().toLowerCase(),list=all.filter(x=>key(x)===key(m));
+  const done=list.filter(x=>x.matchEnded).sort((a,b)=>_mt(b)-_mt(a)),next=list.filter(x=>!x.matchEnded).sort((a,b)=>_mt(a)-_mt(b));
+  const rows={};for(const x of done)for(const t of x.teams||[]){const r=rows[t]||={p:0,w:0,l:0,o:0};r.p++;const s=String(x.status);if(s.startsWith(t+' won'))r.w++;else if((x.teams||[]).some(u=>s.startsWith(u+' won')))r.l++;else r.o++}
+  const table=Object.entries(rows).sort((a,b)=>(b[1].w*2+b[1].o)-(a[1].w*2+a[1].o)||a[1].l-b[1].l);
+  const note=`<p class="note">Counted from ${done.length} completed match${done.length===1?'':'es'} in our score feed. It may not be the full official table.</p>`;
+  const totals=done.flatMap(x=>mScores(x).map((v,i)=>({t:x.teams[i],r:parseInt(v.r,10),s:v.r}))).filter(v=>v.r>0).sort((a,b)=>b.r-a.r).slice(0,5);
+  const cards=l=>l.length?`<section class="cg">${l.map(line).join('')}</section>`:'<p class="empty">No matches to show yet.</p>';
+  const panes={Scorecard:null,Schedule:()=>cards(next),Results:()=>cards(done),Table:()=>table.length?`${note}<div class="card scroll"><table class="stats stab"><tr><th>Team</th><th>P</th><th>W</th><th>L</th><th>Other</th><th>Pts</th></tr>${table.map(([t,r])=>`<tr><td>${e(t)}</td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.o}</td><td>${r.w*2+r.o}</td></tr>`).join('')}</table></div>`:'<p class="empty">No results yet.</p>',
+    Stats:()=>totals.length?`<h3>Highest team totals in recent results</h3><div class="card">${totals.map(v=>`<p><b>${e(v.s)}</b> ${e(v.t)}</p>`).join('')}</div>`:'<p class="empty">No stats yet.</p>'};
+  const bar=document.createElement('div'),pane=document.createElement('div');bar.id='sbar';pane.id='spane';
+  bar.innerHTML=`<h2>${e(mParts(m).series)}</h2><div class="wtc-tabs">${Object.keys(panes).map(t=>`<button type="button">${t}</button>`).join('')}</div>`;
+  out.before(bar);out.after(pane);
+  const btns=[...bar.querySelectorAll('button')];
+  const pick=i=>{const draw=Object.values(panes)[i];btns.forEach((b,j)=>b.classList.toggle('on',i===j));out.hidden=!!draw;document.getElementById('rel')?.toggleAttribute('hidden',!!draw);pane.innerHTML=draw?draw():''};
+  btns.forEach((b,i)=>b.onclick=()=>pick(i));pick(0);
+  out.onclick=ev=>{if(document.getElementById('sbar')&&ev.target.closest('a[href$="#schedule"]')){ev.preventDefault();pick(1)}};
+}
 async function show(quiet){
   let [tab,...rest]=(location.hash.slice(1)||'live').split('='),id=rest.join('=')||undefined;
   if(tab==='upcoming')tab='schedule';
@@ -157,7 +181,7 @@ async function show(quiet){
   document.querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===(tab==='tour'?'tours':tab)?'on':'');
   document.querySelector('.maintabs').hidden=!!teamPage;
     if(quiet!==true){out.textContent='Loading…';bar.innerHTML=''}
-  if(quiet!==true)related(tab==='card'?id:'');
+  if(quiet!==true){related(tab==='card'?id:'');seriesBar(tab==='card'?id:'')}
   if(tab==='icc'){bar.innerHTML='';const page=await fetch('/icc-events').then(r=>r.ok?r.text():'').catch(()=>''),t=new DOMParser().parseFromString(page,'text/html').querySelector('main .card');if(location.hash==='#icc')out.innerHTML=t?t.outerHTML:'<p class="empty">ICC events could not load. Please try again.</p>';return}
   const here=location.hash,all=['live','schedule','results'].includes(tab);
   try{

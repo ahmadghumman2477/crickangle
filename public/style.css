@@ -894,3 +894,9 @@ main.tour .wtc-tabs button{flex:0 1 auto}@media(max-width:700px){main.tour .wtc-
 .pdis{padding:12px 16px;border-left:4px solid var(--sky);font-size:13px}
 .prd h2{margin:6px 0 12px}.prd h3{font-size:14px;margin:14px 0 4px}.prd li{font-size:13px;margin:3px 0}
 .pvs{display:flex;justify-content:space-between;font-weight:700}.pvs div:last-child{text-align:right}.pvs b{display:block;font-size:28px}.prd progress{width:100%;accent-color:var(--sky)}
+
+.react{border-top:1px solid var(--line);margin-top:14px}.react .fzo{margin-bottom:6px;flex-wrap:wrap}.react textarea,.react input{width:100%;box-sizing:border-box;margin:4px 0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
+.react .send{background:#071B29;color:#fff;width:100%}.react .tally,.react .msg{font-size:12px;color:var(--mut)}.react blockquote{margin:8px 0;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+
+#sbar h2{margin:12px 0 0}#sbar .wtc-tabs{margin:8px 0 14px}#rel[hidden],#out[hidden]{display:none!important}.stab th,.stab td{padding:8px 4px;text-align:center}.stab :is(th,td):first-child{text-align:left}
+@media(max-width:700px){#sbar .wtc-tabs{display:flex}#sbar .wtc-tabs button{flex:1;padding:10px 2px;font-size:12px}}
