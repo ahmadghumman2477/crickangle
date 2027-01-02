@@ -76,7 +76,7 @@ hub.classList.toggle('one',!own);
 if(own&&!mine.length){hub.innerHTML='<div class="card"><p>You are not following any team yet. Open All teams and press Follow.</p></div>';return}
 const found=news.filter(i=>names.some(t=>(i.title+' '+i.summary).includes(t))).slice(0,5);
 hub.innerHTML=(own&&mine.length>1?`<p class="ffil">${['',...mine].map(t=>`<button type="button" data-t="${e(t)}" class="${t===team?'on':''}">${e(t||'All followed')}</button>`).join('')}</p>`:'')+
-`<div class="card"><h3>${own?'Schedule':'Coming up'}</h3>${next.map(tour).join('')||'<p>No tours listed yet.</p>'}</div>`+(own?`<div class="card fnews"><h3>Team news</h3>${found.map(i=>`<a href="/story/${encodeURIComponent(i.id)}">${e(i.title)}</a>`).join('')||'<p>No news for this team yet.</p>'}${names.map(t=>`<p class="flinks"><b>${e(t)}</b> <a href="/teams">Team profile</a> <a href="/players?q=${encodeURIComponent(t)}">Players</a></p>`).join('')}</div>`:'');
+`<div class="card"><h3>${own?'Schedule':'Upcoming tours'}</h3>${next.map(tour).join('')||'<p>No tours listed yet.</p>'}</div>`+(own?`<div class="card fnews"><h3>Team news</h3>${found.map(i=>`<a href="/story/${encodeURIComponent(i.id)}">${e(i.title)}</a>`).join('')||'<p>No news for this team yet.</p>'}${names.map(t=>`<p class="flinks"><b>${e(t)}</b> <a href="/teams">Team profile</a> <a href="/players?q=${encodeURIComponent(t)}">Players</a></p>`).join('')}</div>`:'');
 hub.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{team=b.dataset.t;paint()})};
 new MutationObserver(paint).observe(row,{attributes:true,subtree:true,attributeFilter:['class','aria-pressed']});
 const get=u=>fetch(u).then(r=>r.json()).then(j=>j.items||[]).catch(()=>[]);

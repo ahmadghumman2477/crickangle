@@ -1,5 +1,5 @@
 // Play and learn sits just above the quote
-function playLast(){const main=document.querySelector('main'),play=main&&main.querySelector('[data-sec="Play and learn"]'),quote=document.getElementById('quote');if(play&&quote)main.append(play,quote)}
+function playLast(){const main=document.querySelector('main'),play=main&&main.querySelector('[data-sec="Play and learn"]'),quote=document.getElementById('quote');if(play&&quote)main.append(play,...main.querySelectorAll(':scope>.pbar'),quote)}
 playLast();
 (window.siteInfo?siteInfo():fetch('/api/site').then(r=>r.json())).then(s=>{const l=s&&s.layout;if(!l||!['Matches','@2'].some(k=>(l.order||[]).includes(k)))return;const main=document.querySelector('main'),by=new Map([...main.querySelectorAll(':scope>[data-sec]')].map(e=>[e.dataset.sec,e]));
 if(l.order.includes('Event')&&!l.order.includes('Major tournaments'))l.order.splice(l.order.indexOf('Event')+1,0,'Major tournaments');

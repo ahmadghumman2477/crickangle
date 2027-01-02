@@ -77,6 +77,9 @@ setInterval(()=>{if(hold||document.hidden||box.children.length<2)return;const ne
 
 // Following heading, and extra reading under a news story
 (()=>{const yc=document.querySelector('.home-page');if(yc){const name=()=>yc.querySelectorAll('.yc h2,.yc h3').forEach(h=>{if(h.textContent.trim()==='Following')h.textContent='Follow your favourite team'});name();new MutationObserver(name).observe(yc,{childList:true,subtree:true})}
-const art=document.querySelector('article.story');if(!art)return;const e=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-fetch('/api/news').then(r=>r.json()).then(j=>{const l=(j.items||[]).filter(i=>!i.draft&&!location.pathname.endsWith('/'+i.id));if(!l.length)return;
-art.insertAdjacentHTML('beforeend',`<p class="alsor"><b>Also read:</b> <a href="/story/${e(l[0].id)}">${e(l[0].title)}</a></p>`+(l.length>1?`<section class="more-s"><h2>More stories</h2>${l.slice(1,5).map(i=>`<a href="/story/${e(i.id)}">${i.img&&i.imgOk?`<img src="/api/img/${e(i.id)}" alt="" loading="lazy">`:''}<span>${e(i.title)}</span></a>`).join('')}</section>`:''))}).catch(()=>{})})();
+})();
+
+// No arrows on links, and the score credit sits small under "View all matches"
+(()=>{const tidy=()=>{document.querySelectorAll('a,a i,button').forEach(a=>a.childNodes.forEach(n=>{if(n.nodeType===3&&/\s*[→›]\s*$/.test(n.nodeValue)&&(a.tagName!=='BUTTON'||n.nodeValue.trim().length>1))n.nodeValue=n.nodeValue.replace(/\s*[→›]\s*$/,'')}));
+const box=document.getElementById('ascores');if(box){const c=[...box.querySelectorAll('a[href*="sportscore"]')].pop();if(c){const p=c.closest('p')||c;p.classList.add('ss-credit');box.parentElement.append(p)}}};
+let t;tidy();new MutationObserver(()=>{clearTimeout(t);t=setTimeout(tidy,150)}).observe(document.body,{childList:true,subtree:true})})();

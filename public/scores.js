@@ -68,7 +68,7 @@ function drawList(list){
 const getJson=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch{return null}};
 const grid=l=>`<div class="mgrid">${l.map(matchCard).join('')}</div>`;
 const sDate=(d,y)=>{const t=new Date(/^\d{4}-/.test(d)?d:d+' '+y);return isNaN(t)?e(d):t.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
-const sFlags=n=>{const T=['South Africa','New Zealand','West Indies','Sri Lanka','Australia','England','India','Pakistan','Bangladesh','Afghanistan','Ireland','Zimbabwe','Namibia','Nepal','Netherlands','Scotland'];let f=T.filter(t=>new RegExp('\\b'+t+'\\b').test(n)).sort((x,y)=>n.indexOf(x)-n.indexOf(y)).slice(0,2);if(/ tour of /.test(n))f.reverse();return f.map(t=>flag(t))};
+const sFlags=n=>{const T=['South Africa','New Zealand','West Indies','Sri Lanka','Australia','England','India','Pakistan','Bangladesh','Afghanistan','Ireland','Zimbabwe','Namibia','Nepal','Netherlands','Scotland'];let f=T.filter(t=>new RegExp('\\b'+t+'\\b').test(n)).sort((x,y)=>n.indexOf(x)-n.indexOf(y)).slice(0,2);if(/ tour of /.test(n))f.reverse();if(/Ashes/i.test(n))f=['England','Australia'];return f.map(t=>flag(t))};
 const series=l=>`<div class="grid">${l.map(s=>{const y=String(s.startDate).slice(0,4);return `<a class="card sr" href="#series=${e(s.id)}"><span class="fs">${sFlags(String(s.name))[0]||''}</span><div><h3>${e(s.name)}</h3><p>${sDate(String(s.startDate),y)} – ${sDate(String(s.endDate),y)} ${/^\d{4}$/.test(y)?y:''}</p></div><span class="fs">${sFlags(String(s.name))[1]||''}</span></a>`}).join('')}</div>`;
 const tourCard=t=>`<a class="card tour" href="#tour=${encodeURIComponent(t.key)}"><small>${e(t.date)}${t.women?' · Women':''}</small><h3>${flag(t.away)}${e(t.away)} <i>tour of</i> ${flag(t.home)}${e(t.home)}</h3><p>${t.games.map(g=>`<span>${g.n} ${e(g.f)}${g.n>1?'s':''}${g.r?' <b>'+e(g.r)+'</b>':''}</span>`).join('')}</p></a>`;
 async function teamView(){
@@ -173,7 +173,8 @@ async function seriesBar(id){
   const pick=i=>{const draw=Object.values(panes)[i];btns.forEach((b,j)=>b.classList.toggle('on',i===j));out.hidden=!!draw;document.getElementById('rel')?.toggleAttribute('hidden',!!draw);pane.innerHTML=draw?draw():''};
   btns.forEach((b,i)=>b.onclick=()=>pick(i));pick(0);
   wikiTables(mParts(m).series).then(w=>{if(!w)return;const src=`<p class="note">Source: <a href="${w.url}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Updates may lag.</p>`;
-    if(w.points)panes.Table=()=>w.points+src;if(w.stats)panes.Stats=()=>w.stats+src;const on=btns.findIndex(b=>b.classList.contains('on'));if(on>0)pick(on)});
+    if(w.points)panes.Table=()=>w.points+src;if(w.fixtures.length){const old=panes.Schedule;panes.Schedule=()=>old()+`<h3>Full season schedule</h3><div class="fxl">${w.fixtures.map(x=>`<div class="card">${x.map(y=>`<span>${e(y)}</span>`).join('')}</div>`).join('')}</div>`+src}
+    if(w.stats.length){const feed=panes.Stats;panes.Stats=()=>{const l=[...w.stats,{name:'Team totals',html:feed()}];setTimeout(()=>{const t=[...pane.querySelectorAll('.stt button')],b=[...pane.querySelectorAll('.stb')],go=i=>{b.forEach((x,j)=>x.hidden=i!==j);t.forEach((x,j)=>x.classList.toggle('on',i===j))};t.forEach((x,i)=>x.onclick=()=>go(i));if(t.length)go(0)});return `<div class="wtc-tabs stt">${l.map(x=>`<button type="button">${x.name}</button>`).join('')}</div>${l.map(x=>`<div class="stb">${x.html}</div>`).join('')}`+src}}const on=btns.findIndex(b=>b.classList.contains('on'));if(on>0)pick(on)});
   out.onclick=ev=>{if(document.getElementById('sbar')&&ev.target.closest('a[href$="#schedule"]')){ev.preventDefault();pick(1)}};
 }
 // Official-style points table and player stats from the season's Wikipedia page
@@ -183,9 +184,9 @@ async function wikiTables(series){
   try{const f=await(await fetch(api+'action=query&list=search&srlimit=5&srsearch='+encodeURIComponent(year+' '+name+' season'))).json();
     const hit=f.query.search.find(x=>x.title.includes(year)&&x.title.toLowerCase().includes(name.toLowerCase()));if(!hit)return null;
     const j=await(await fetch(api+'action=parse&prop=text&redirects=1&page='+encodeURIComponent(hit.title))).json(),doc=new DOMParser().parseFromString(j.parse.text['*'],'text/html');
-    const clean=t=>`<div class="card scroll"><table class="stats stab">${[...t.rows].slice(0,16).map(r=>`<tr>${[...r.cells].map(c=>{c.querySelectorAll('sup,style').forEach(x=>x.remove());return `<${c.tagName.toLowerCase()}>${e(c.textContent.trim())}</${c.tagName.toLowerCase()}>`}).join('')}</tr>`).join('')}</table></div>`;
+    const clean=t=>`<div class="card scroll"><table class="stats stab">${[...t.rows].slice(0,16).map(r=>`<tr>${[...r.cells].map(c=>{c.querySelectorAll('sup,style').forEach(x=>x.remove());return `<${c.tagName.toLowerCase()} colspan="${c.colSpan}" rowspan="${c.rowSpan}">${e(c.textContent.trim())}</${c.tagName.toLowerCase()}>`}).join('')}</tr>`).join('')}</table></div>`;
     const tables=[...doc.querySelectorAll('table.wikitable')],head=t=>t.rows[0]?.textContent||'',points=tables.find(t=>/NRR/.test(head(t))),stats=tables.filter(t=>/Runs|Wickets|Wkts/.test(head(t))&&/Player/.test(head(t))).slice(0,2);
-    return{url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(hit.title),points:points&&clean(points),stats:stats.map(clean).join('')}}catch{return null}
+    return{url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(hit.title),points:points&&clean(points),stats:stats.map(t=>({name:/Wickets|Wkts/.test(head(t))?'Most wickets':'Most runs',html:clean(t)})),fixtures:[...doc.querySelectorAll('.vevent')].map(v=>[...v.querySelectorAll('td,th')].map(c=>c.textContent.replace(/\[.*?\]/g,'').trim()).filter(x=>x&&x.length<90).slice(0,6)).filter(x=>x.length>1)}}catch{return null}
 }
 async function show(quiet){
   let [tab,...rest]=(location.hash.slice(1)||'live').split('='),id=rest.join('=')||undefined;

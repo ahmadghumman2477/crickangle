@@ -1,5 +1,5 @@
 // Player stats, read live from the player's Wikipedia infobox
-const ROWS=[['Matches','matches'],['Runs','runs'],['Batting average','bat avg'],['100s / 50s','100s/50s'],['Top score','top score'],['Balls bowled','deliveries'],['Wickets','wickets'],['Bowling average','bowl avg'],['Five-wicket hauls','fivefor'],['Best bowling','best bowling'],['Catches / stumpings','catches/stumpings']];
+const ROWS=[["Matches", "matches"], ["Runs scored", "runs"], ["Batting average", "bat avg"], ["100s / 50s", "100s/50s"], ["Top score", "top score"], ["Balls bowled", "deliveries"], ["Wickets", "wickets"], ["Bowling average", "bowl avg"], ["Five-wicket innings", "fivefor"], ["Ten-wicket matches", "tenfor"], ["Best bowling", "best bowling"], ["Catches / stumpings", "catches/stumpings"]];
 const out=document.getElementById('pout'),input=document.getElementById('pq');
 let ticket=0;
 async function player(title){
