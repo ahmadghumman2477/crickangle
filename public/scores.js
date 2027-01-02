@@ -7,7 +7,7 @@ const LEAGUE=/premier league|super league|big bash|t20 league|league t20|\bsa20\
 const intl=x=>!LEAGUE.test(x.name)&&(/\bicc\b|world cup|asia cup|champions trophy|tour of|tri[- ]?(series|nation)/i.test(x.name)||(x.teams?.length&&x.teams.every(t=>NATIONS.test(t.trim()))));
 const women=x=>/women/i.test(x.name+(x.teams||[]).join());
 // Three groups of filters that can be combined, for example T20 + Men + Leagues
-const GROUPS={Show:{All:()=>true,International:intl,League:x=>LEAGUE.test(x.name),Domestic:x=>!intl(x)&&!LEAGUE.test(x.name),Women:women}};
+const GROUPS={Show:{All:x=>!women(x),International:x=>intl(x)&&!women(x),League:x=>LEAGUE.test(x.name)&&!women(x),Domestic:x=>!intl(x)&&!LEAGUE.test(x.name)&&!women(x),Women:women}};
 const picked={Show:'All'};
 const passes=m=>Object.entries(GROUPS).every(([g,o])=>o[picked[g]](m));
 const filtering=()=>Object.values(picked).some(v=>v!=='All');
@@ -158,6 +158,7 @@ async function show(quiet){
   document.querySelector('.maintabs').hidden=!!teamPage;
     if(quiet!==true){out.textContent='Loading…';bar.innerHTML=''}
   if(quiet!==true)related(tab==='card'?id:'');
+  if(tab==='icc'){bar.innerHTML='';const page=await fetch('/icc-events').then(r=>r.ok?r.text():'').catch(()=>''),t=new DOMParser().parseFromString(page,'text/html').querySelector('main .card');if(location.hash==='#icc')out.innerHTML=t?t.outerHTML:'<p class="empty">ICC events could not load. Please try again.</p>';return}
   const here=location.hash,all=['live','schedule','results'].includes(tab);
   try{
     if(teamPage){out.innerHTML=await teamView();return}

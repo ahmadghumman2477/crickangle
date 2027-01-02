@@ -827,3 +827,35 @@ header .hs input{transition:width .35s cubic-bezier(.2,.8,.2,1),background-color
 .msheet .mhead{display:flex;justify-content:space-between;align-items:center}.msheet h4{margin:14px 0 2px;font-size:11px;text-transform:uppercase;color:var(--mut)}
 .msheet a,.msheet>div>button{display:flex;justify-content:space-between;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font:600 14px Inter,sans-serif;text-decoration:none}.msheet i{font-style:normal}
 @media(max-width:700px){.matchp .maintabs a.icc{font-size:12px;padding:10px 2px}}
+
+/* Following v2 */
+.home-page .yc .yc-teams button[data-yc]{border-radius:16px;box-shadow:0 1px 3px #0b1f2a12;transition:border-color .2s,transform .2s}
+.home-page .yc .yc-teams button[data-yc]:hover{border-color:var(--sky);transform:translateY(-2px)}
+.home-page .yc .yc-teams button[data-yc]::after{background:#071B29;border-color:#071B29;color:#fff}
+@media(max-width:700px){.home-page .yc .yc-teams{grid-template-columns:1fr;gap:0}
+ .home-page .yc .yc-teams button[data-yc]{flex-direction:row;justify-content:flex-start;gap:12px;padding:10px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;transform:none;font-size:14px}
+ .home-page .yc .yc-teams button[data-yc] img{width:32px;height:22px}
+ .home-page .yc .yc-teams button[data-yc]::after{margin-left:auto;min-width:92px}}
+/* Tournament names as plain italic text */
+.home-page .majors>div:last-child{display:flex!important;flex-wrap:wrap;gap:6px 28px}
+.home-page .majors>div:last-child>a{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;width:auto;padding:8px 0;color:var(--ink)!important;font:italic 800 24px 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.home-page .majors>div:last-child>a:hover{color:var(--link)!important}
+/* Fan Zone v2 */
+.home-page .duo .card{border:1px solid var(--line)!important;border-top:4px solid #071B29!important;border-radius:14px;padding:20px}
+.home-page .duo .semi>header small{color:var(--link);font-weight:700;text-transform:uppercase;font-size:11px}
+.home-page .duo .semi ol{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px;padding:0;list-style:none;counter-reset:p}
+.home-page .duo .semi ol li{counter-increment:p;display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;font:700 13px Inter,sans-serif;text-align:left}
+.home-page .duo .semi ol li::before{content:counter(p);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--soft);font-size:11px}
+.home-page .duo .semi ol li.set{border:1px solid #071B29;background:#071B29;color:#fff}.home-page .duo .semi ol li.set::before{background:var(--sky);color:#071B29}
+.home-page .duo .semi>div{display:flex;flex-wrap:wrap;gap:6px}.home-page .duo .semi.locked>div{display:none}
+.home-page .duo .semi nav{gap:18px}.home-page .duo .semi nav a{text-decoration:none;color:var(--link);font-size:13px}
+.home-page .duo .qcard .bar,.home-page .duo .qcard .opts button{border-radius:10px;font-size:14px}
+/* Points table fits a phone */
+@media(max-width:700px){.wtcp .card:has(table.stats){padding:4px;overflow:hidden}
+ .wtcp table.stats{width:100%!important;min-width:0!important;table-layout:fixed}
+ .wtcp table.stats :is(th,td){padding:8px 1px!important;font-size:11px;text-align:center;white-space:normal;min-width:0!important}
+ .wtcp table.stats :is(th,td):first-child{width:20px}.wtcp table.stats :is(th,td):nth-child(2){width:31%;text-align:left}
+ .wtcp table.stats :is(th,td):last-child{width:48px}.wtcp table.stats :is(th,td):nth-child(n+3):not(:last-child){overflow:hidden;font-size:10px}
+ .wtcp table.stats img{width:16px;height:11px;margin:0 4px 0 0}.wtcp table.stats td:last-child :not(b):not(span){max-width:100%}}
+.home-page .duo .semi>div,.home-page .duo .semi>p,.home-page .duo .semi>nav{padding-inline:0}
+@media(max-width:700px){.wtc-tabs{overflow:visible;gap:0}.wtc-tabs button{flex:1;min-width:0;padding:10px 2px;font-size:11px}}
