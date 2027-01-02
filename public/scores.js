@@ -68,8 +68,8 @@ function drawList(list){
 const getJson=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch{return null}};
 const grid=l=>`<div class="mgrid">${l.map(matchCard).join('')}</div>`;
 const sDate=(d,y)=>{const t=new Date(/^\d{4}-/.test(d)?d:d+' '+y);return isNaN(t)?e(d):t.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
-const sFlags=n=>{const T=['South Africa','New Zealand','West Indies','Sri Lanka','Australia','England','India','Pakistan','Bangladesh','Afghanistan','Ireland','Zimbabwe','Namibia','Nepal','Netherlands','Scotland'];return T.filter(t=>new RegExp('\\b'+t+'\\b').test(n)).slice(0,2).map(t=>flag(t)).join('')};
-const series=l=>`<div class="grid">${l.map(s=>{const y=String(s.startDate).slice(0,4);return `<a class="card sr" href="#series=${e(s.id)}"><span>${sFlags(String(s.name))}</span><h3>${e(s.name)}</h3><p>${sDate(String(s.startDate),y)} – ${sDate(String(s.endDate),y)} ${/^\d{4}$/.test(y)?y:''}</p></a>`}).join('')}</div>`;
+const sFlags=n=>{const T=['South Africa','New Zealand','West Indies','Sri Lanka','Australia','England','India','Pakistan','Bangladesh','Afghanistan','Ireland','Zimbabwe','Namibia','Nepal','Netherlands','Scotland'];let f=T.filter(t=>new RegExp('\\b'+t+'\\b').test(n)).sort((x,y)=>n.indexOf(x)-n.indexOf(y)).slice(0,2);if(/ tour of /.test(n))f.reverse();return f.map(t=>flag(t))};
+const series=l=>`<div class="grid">${l.map(s=>{const y=String(s.startDate).slice(0,4);return `<a class="card sr" href="#series=${e(s.id)}"><span class="fs">${sFlags(String(s.name))[0]||''}</span><div><h3>${e(s.name)}</h3><p>${sDate(String(s.startDate),y)} – ${sDate(String(s.endDate),y)} ${/^\d{4}$/.test(y)?y:''}</p></div><span class="fs">${sFlags(String(s.name))[1]||''}</span></a>`}).join('')}</div>`;
 const tourCard=t=>`<a class="card tour" href="#tour=${encodeURIComponent(t.key)}"><small>${e(t.date)}${t.women?' · Women':''}</small><h3>${flag(t.away)}${e(t.away)} <i>tour of</i> ${flag(t.home)}${e(t.home)}</h3><p>${t.games.map(g=>`<span>${g.n} ${e(g.f)}${g.n>1?'s':''}${g.r?' <b>'+e(g.r)+'</b>':''}</span>`).join('')}</p></a>`;
 async function teamView(){
   const [all,ev,tr]=await Promise.all([getJson('/api/all'),getJson('/api/events'),getJson('/api/tours')]),t=team.toLowerCase();
@@ -154,7 +154,7 @@ async function related(id){
 async function seriesBar(id){
   document.getElementById('sbar')?.remove();document.getElementById('spane')?.remove();out.hidden=false;document.getElementById('rel')?.removeAttribute('hidden');
   const head=document.querySelector('.maintabs');head.hidden=!!id;if(!id)return;
-  const res=await getJson('/api/all'),all=res?.data||[],m=all.find(x=>x.id===decodeURIComponent(id));
+  const got=await Promise.all(['all','schedule','results'].map(k=>getJson('/api/'+k))),all=[...new Map(got.flatMap(r=>r?.data||[]).reverse().map(x=>[x.id,x])).values()],m=all.find(x=>x.id===decodeURIComponent(id));
   if(!location.hash.startsWith('#card=')||document.getElementById('sbar'))return;
   if(!m||mParts(m).series==='Other matches'){head.hidden=false;return}
   const key=x=>mParts(x).series.replace(/\s*\d{4}(-\d{2,4})?/g,'').trim().toLowerCase(),list=all.filter(x=>key(x)===key(m));
@@ -172,7 +172,20 @@ async function seriesBar(id){
   const btns=[...bar.querySelectorAll('button')];
   const pick=i=>{const draw=Object.values(panes)[i];btns.forEach((b,j)=>b.classList.toggle('on',i===j));out.hidden=!!draw;document.getElementById('rel')?.toggleAttribute('hidden',!!draw);pane.innerHTML=draw?draw():''};
   btns.forEach((b,i)=>b.onclick=()=>pick(i));pick(0);
+  wikiTables(mParts(m).series).then(w=>{if(!w)return;const src=`<p class="note">Source: <a href="${w.url}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Updates may lag.</p>`;
+    if(w.points)panes.Table=()=>w.points+src;if(w.stats)panes.Stats=()=>w.stats+src;const on=btns.findIndex(b=>b.classList.contains('on'));if(on>0)pick(on)});
   out.onclick=ev=>{if(document.getElementById('sbar')&&ev.target.closest('a[href$="#schedule"]')){ev.preventDefault();pick(1)}};
+}
+// Official-style points table and player stats from the season's Wikipedia page
+async function wikiTables(series){
+  const year=series.match(/\d{4}(-\d{2})?/)?.[0]?.replace('-','–');if(!year)return null;
+  const api='https://en.wikipedia.org/w/api.php?format=json&origin=*&',name=series.replace(/\s*\d{4}(-\d{2,4})?/g,'').trim();
+  try{const f=await(await fetch(api+'action=query&list=search&srlimit=5&srsearch='+encodeURIComponent(year+' '+name+' season'))).json();
+    const hit=f.query.search.find(x=>x.title.includes(year)&&x.title.toLowerCase().includes(name.toLowerCase()));if(!hit)return null;
+    const j=await(await fetch(api+'action=parse&prop=text&redirects=1&page='+encodeURIComponent(hit.title))).json(),doc=new DOMParser().parseFromString(j.parse.text['*'],'text/html');
+    const clean=t=>`<div class="card scroll"><table class="stats stab">${[...t.rows].slice(0,16).map(r=>`<tr>${[...r.cells].map(c=>{c.querySelectorAll('sup,style').forEach(x=>x.remove());return `<${c.tagName.toLowerCase()}>${e(c.textContent.trim())}</${c.tagName.toLowerCase()}>`}).join('')}</tr>`).join('')}</table></div>`;
+    const tables=[...doc.querySelectorAll('table.wikitable')],head=t=>t.rows[0]?.textContent||'',points=tables.find(t=>/NRR/.test(head(t))),stats=tables.filter(t=>/Runs|Wickets|Wkts/.test(head(t))&&/Player/.test(head(t))).slice(0,2);
+    return{url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(hit.title),points:points&&clean(points),stats:stats.map(clean).join('')}}catch{return null}
 }
 async function show(quiet){
   let [tab,...rest]=(location.hash.slice(1)||'live').split('='),id=rest.join('=')||undefined;
@@ -182,7 +195,7 @@ async function show(quiet){
   document.querySelector('.maintabs').hidden=!!teamPage;
     if(quiet!==true){out.textContent='Loading…';bar.innerHTML=''}
   if(quiet!==true){related(tab==='card'?id:'');seriesBar(tab==='card'?id:'')}
-  if(tab==='icc'){bar.innerHTML='';const page=await fetch('/icc-events').then(r=>r.ok?r.text():'').catch(()=>''),t=new DOMParser().parseFromString(page,'text/html').querySelector('main .card');if(location.hash==='#icc')out.innerHTML=t?t.outerHTML:'<p class="empty">ICC events could not load. Please try again.</p>';return}
+  if(tab==='icc'){bar.innerHTML='';const page=await fetch('/icc-events').then(r=>r.ok?r.text():'').catch(()=>''),t=new DOMParser().parseFromString(page,'text/html').querySelector('main .card');if(t)hostFlags(t);if(location.hash==='#icc')out.innerHTML=t?t.outerHTML:'<p class="empty">ICC events could not load. Please try again.</p>';return}
   const here=location.hash,all=['live','schedule','results'].includes(tab);
   try{
     if(teamPage){out.innerHTML=await teamView();return}
@@ -238,3 +251,5 @@ async function ssCard(slug,m){
     return{name:`${x.home} vs ${x.away}, ${x.competition}`,teams:[x.home,x.away],status:x.result_text||x.status_text,matchStarted:x.status!=='upcoming',matchEnded:!['live','upcoming'].includes(x.status),date:String(x.time).slice(0,10),score,scorecard};
   }catch{return null}
 }
+
+function hostFlags(root){root.querySelectorAll('td:last-child').forEach(td=>{const f=['South Africa','Zimbabwe','Namibia','Bangladesh','Nepal','England','India','Australia','New Zealand','Pakistan','Sri Lanka','West Indies','Ireland','Scotland','Netherlands'].filter(n=>td.textContent.includes(n)).map(n=>flag(n)).join('');if(f)td.insertAdjacentHTML('afterbegin',`<span class="hf">${f}</span>`)})}

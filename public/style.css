@@ -900,3 +900,24 @@ main.tour .wtc-tabs button{flex:0 1 auto}@media(max-width:700px){main.tour .wtc-
 
 #sbar h2{margin:12px 0 0}#sbar .wtc-tabs{margin:8px 0 14px}#rel[hidden],#out[hidden]{display:none!important}.stab th,.stab td{padding:8px 4px;text-align:center}.stab :is(th,td):first-child{text-align:left}
 @media(max-width:700px){#sbar .wtc-tabs{display:flex}#sbar .wtc-tabs button{flex:1;padding:10px 2px;font-size:12px}}
+
+
+main :is(h1,h2),.story h1{font-style:italic}
+.sr{display:flex!important;flex-direction:row;align-items:center;gap:10px;text-align:center}.sr>div{flex:1;min-width:0}.sr .fs{width:32px;flex:none;display:flex;justify-content:center}
+.hf{display:flex;gap:3px;justify-content:flex-end;flex-wrap:wrap}
+.alsor{margin:20px 0;padding:12px 14px;border-left:4px solid var(--sky);background:var(--soft)}
+.more-s a{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-weight:700;text-decoration:none}.more-s img{width:96px;height:64px;object-fit:cover;border-radius:8px;flex:none}
+@media(max-width:700px){
+ main.home .yc .yc-teams button[data-yc][data-yc]::after{content:"+"!important;display:grid!important;place-items:center;flex:none;margin-left:auto!important;width:24px!important;height:24px!important;min-width:24px!important;padding:0!important;border-radius:50%;background:#071B29;color:#fff;opacity:1!important;visibility:visible!important;position:static!important}
+ main.home .yc .yc-teams button[data-yc][aria-pressed="true"]::after{content:"✓"!important}
+ main.home .yc .yc-teams button[data-yc]>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ main.wtcp .scroll{overflow-x:hidden!important}main.wtcp .scroll table.stats{width:100%!important;min-width:0!important;table-layout:fixed!important}}
+@media(max-width:700px){main.home .yc .yc-teams{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ main.home .yc .yc-teams button[data-yc]{min-width:0!important;overflow:hidden;gap:5px!important;font-size:11px!important}
+ main.home .yc .yc-teams button[data-yc] img{width:20px!important;height:14px!important;flex:none}
+ main.home .yc .yc-head{display:flex!important;flex-wrap:wrap}main.home .yc .yc-head h2{flex:1 0 100%;font-size:21px;margin:0}}
+@media(max-width:700px){main.home .yc .yc-teams button[data-yc]{display:grid!important;grid-template-columns:20px minmax(0,1fr) 24px;align-items:center;text-align:left;line-height:1.2;white-space:normal!important}}
+@media(max-width:700px){main.home .yc .yc-teams button[data-yc][hidden]{display:none!important}
+ main.home .yc .yc-teams{column-gap:6px!important}main.home .yc .yc-teams button[data-yc]{overflow-wrap:normal!important;word-break:normal!important;gap:4px!important;padding-right:2px!important;grid-template-columns:18px minmax(0,1fr) 22px!important;font-size:10.5px!important}
+ main.home .yc .yc-teams button[data-yc]::after{width:22px!important;min-width:22px!important;height:22px!important}main.home .yc .yc-teams button[data-yc] img{width:18px!important}}
+main.home .yc .ycar .yc-teams:not(.all)>button[data-yc]:nth-child(n+9):not([aria-pressed=true]),main.home .yc .yc-teams.mine>button[data-yc][aria-pressed=false]{display:none!important}

@@ -74,3 +74,9 @@ else if(pick.length===4){const ok=el('button','sconfirm','Confirm my picks');ok.
 (()=>{const box=document.querySelector('.home-page .slides');if(!box||matchMedia('(prefers-reduced-motion:reduce)').matches)return;let hold=false;
 const w=box.parentElement;['pointerenter','touchstart','focusin'].forEach(n=>w.addEventListener(n,()=>hold=true,{passive:true}));['pointerleave','touchend','focusout'].forEach(n=>w.addEventListener(n,()=>hold=false,{passive:true}));
 setInterval(()=>{if(hold||document.hidden||box.children.length<2)return;const next=(Math.round(box.scrollLeft/box.clientWidth)+1)%box.children.length;box.scrollTo({left:box.children[next].offsetLeft-box.children[0].offsetLeft,behavior:'smooth'})},7000)})();
+
+// Following heading, and extra reading under a news story
+(()=>{const yc=document.querySelector('.home-page');if(yc){const name=()=>yc.querySelectorAll('.yc h2,.yc h3').forEach(h=>{if(h.textContent.trim()==='Following')h.textContent='Follow your favourite team'});name();new MutationObserver(name).observe(yc,{childList:true,subtree:true})}
+const art=document.querySelector('article.story');if(!art)return;const e=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+fetch('/api/news').then(r=>r.json()).then(j=>{const l=(j.items||[]).filter(i=>!i.draft&&!location.pathname.endsWith('/'+i.id));if(!l.length)return;
+art.insertAdjacentHTML('beforeend',`<p class="alsor"><b>Also read:</b> <a href="/story/${e(l[0].id)}">${e(l[0].title)}</a></p>`+(l.length>1?`<section class="more-s"><h2>More stories</h2>${l.slice(1,5).map(i=>`<a href="/story/${e(i.id)}">${i.img&&i.imgOk?`<img src="/api/img/${e(i.id)}" alt="" loading="lazy">`:''}<span>${e(i.title)}</span></a>`).join('')}</section>`:''))}).catch(()=>{})})();

@@ -21,3 +21,11 @@ const pick=i=>{panes.forEach((x,j)=>x.hidden=i!==j);[...bar.children].forEach((b
 head.after(bar,...panes);pick(0);
 if(!tn.textContent.trim())tn.innerHTML='<p class="card thist">No stories for this tournament yet.</p>';
 fetch('/api/site').then(r=>r.json()).then(j=>{const k='pg-t-trophy-'+slug,v=j.photos?.[k];if(v)trophy.innerHTML=`<h2>Trophy</h2><img class="trophy" src="/api/img/slot-${k}?v=${v}" alt="${d[0]} trophy">`}).catch(()=>{})})();
+
+// World Cup: show the full 2027 guide inside the tournament page, and flags on fixtures
+(()=>{if(!location.pathname.includes('cricket-world-cup'))return;
+const flags=()=>document.querySelectorAll('.tmc b:not([data-f])').forEach(b=>{b.dataset.f=1;const t=b.textContent.split(' v ');if(t.length===2&&typeof flag==='function')b.innerHTML=`${flag(t[0])||''} ${b.textContent.split(' v ')[0]} v ${t[1]} ${flag(t[1])||''}`});
+flags();
+fetch('/world-cup-2027').then(r=>r.ok?r.text():'').then(h=>{const src=new DOMParser().parseFromString(h,'text/html').querySelector('main'),about=document.querySelector('main.tour .thist')?.parentElement;if(!src||!about)return;
+src.querySelectorAll('script,.crumb,nav[aria-label="Breadcrumb"]').forEach(x=>x.remove());const box=document.createElement('div');box.className=src.className.replace(/\bw\b/,'');box.innerHTML=src.innerHTML;about.append(box);
+document.querySelectorAll('main.tour a.btn,main.tour a[href="/world-cup-2027"]').forEach(a=>a.remove())}).catch(()=>{})})();
