@@ -873,3 +873,14 @@ html,body{overflow-x:clip}
  .home-page .majors>div:last-child{gap:0 18px;height:auto;min-height:0;align-content:flex-start}.home-page .majors>div:last-child>a{height:auto;font-size:19px;padding:6px 0}
  .wtc-tabs{display:grid;grid-template-columns:repeat(3,1fr)}.wtc-tabs button{white-space:normal;line-height:1.3}
  .wtcp table.stats th{font-size:8px!important;letter-spacing:0}}
+
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:10px 0}
+.tmc{display:flex;flex-direction:column;gap:4px;padding:14px;text-decoration:none;color:var(--ink);margin:0}.tmc small{color:var(--link);font-weight:700;text-transform:uppercase}.tmc em{font-style:normal;font-size:13px;color:var(--link)}.tmc span{font-size:12px;color:var(--mut)}
+.tnc{display:flex;gap:12px;justify-content:space-between;padding:14px;margin:0}.tnc>div{min-width:0}.tnc h3{margin:0 0 6px;font-size:18px}.tnc h3 a{text-decoration:none}.tnc p{margin:0 0 6px;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tnc>div>a{font-size:13px;color:var(--link)}.tnc img{width:104px;height:78px;object-fit:cover;border-radius:8px}
+.thist{padding:18px;margin:12px 0}.thist h2{margin-top:0}.thist li{margin:4px 0}
+.home-page .yc .yc-teams button[data-yc]::after{content:"+ Follow"!important}
+.home-page .yc .yc-teams button[data-yc][aria-pressed="true"]::after{content:"✓ Following"!important}
+@media(max-width:700px){.tgrid{grid-template-columns:1fr}
+ .home-page .yc .yc-teams button[data-yc]::after{content:"+"!important}.home-page .yc .yc-teams button[data-yc][aria-pressed="true"]::after{content:"✓"!important}
+ html,body{overflow-x:hidden}body{position:relative;width:100%}main.wtcp{overflow-x:clip;max-width:100%}.wtcp{overflow-wrap:anywhere}
+}

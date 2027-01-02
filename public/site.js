@@ -69,3 +69,8 @@ p.textContent=locked?'✓ Your four picks are confirmed and locked.':`${pick.len
 if(locked)card.querySelectorAll('div button').forEach(b=>b.disabled=true);
 else if(pick.length===4){const ok=el('button','sconfirm','Confirm my picks');ok.type='button';ok.onclick=()=>{card.dataset.locked='1';try{localStorage.setItem('semi27lock','1')}catch{}draw()};p.append(ok)}};draw()}
 })();
+
+// World Cup and Test Championship slides change every 7 seconds
+(()=>{const box=document.querySelector('.home-page .slides');if(!box||matchMedia('(prefers-reduced-motion:reduce)').matches)return;let hold=false;
+const w=box.parentElement;['pointerenter','touchstart','focusin'].forEach(n=>w.addEventListener(n,()=>hold=true,{passive:true}));['pointerleave','touchend','focusout'].forEach(n=>w.addEventListener(n,()=>hold=false,{passive:true}));
+setInterval(()=>{if(hold||document.hidden||box.children.length<2)return;const next=(Math.round(box.scrollLeft/box.clientWidth)+1)%box.children.length;box.scrollTo({left:box.children[next].offsetLeft-box.children[0].offsetLeft,behavior:'smooth'})},7000)})();
