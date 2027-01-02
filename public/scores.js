@@ -21,7 +21,7 @@ const zone=()=>{try{return new Intl.DateTimeFormat('en-GB',{timeZoneName:'short'
 function line(m){
   const live=isLive(m),done=!!m.matchEnded,p=mParts(m),sc=mScores(m),card='#card='+encodeURIComponent(m.id);
   const meta=[p.desc,m.venue].filter(Boolean).join(' • ');
-  return `<article class="cl" data-href="/fixtures${card}">${meta?`<small>${e(meta)}</small>`:''}${(m.teams||[]).slice(0,2).map((n,i)=>{const x=sc[i]||{},r=(live||done)&&!(x.r==='0/0'&&!x.o)?[x.p,x.r,x.o&&'('+x.o.replace(' ov','')+')'].filter(Boolean).join(' '):'';return `<p>${mBadge(m,n)}<span>${e(n)}</span><b>${e(r)}</b></p>`}).join('')}
+  return `<article class="cl" data-href="/fixtures${card}">${meta?`<small>${e(meta)}</small>`:''}${batOrder(m,sc).filter(i=>i<(m.teams||[]).length).map(i=>{const n=m.teams[i],x=sc[i]||{},r=(live||done)&&!(x.r==='0/0'&&!x.o)?[x.p,x.r,x.o&&'('+x.o.replace(' ov','')+')'].filter(Boolean).join(' '):'';return `<p>${mBadge(m,n)}<span>${e(n)}</span><b>${e(r)}</b></p>`}).join('')}
 <em class="${live?'live':done?'res':'up'}">${e(live||done?mStatus(m,live?'live':'res')||(live?'Match in progress':'Result'):mWhen(m)+' ('+zone()+')')}</em><nav><a href="${card}">${live?'Live score':done?'Scorecard':'Match info'}</a></nav></article>`;
 }
 function grouped(el,list,size=8){

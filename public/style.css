@@ -795,3 +795,35 @@ header .hs input{transition:width .35s cubic-bezier(.2,.8,.2,1),background-color
 .wtcp{padding-top:0}.wtcp header.whead{position:static;width:auto!important;max-width:none!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important;border-radius:0!important;padding:28px max(20px,calc(50vw - 570px))}
 .home-page .scores .shead .tknav{position:static;display:flex;margin:0 14px 0 auto}
 @media(max-width:700px){.home-page .scores .shead .tknav{display:none}}
+
+
+/* Following: tidy team tiles */
+.home-page .yc .yc-teams{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.home-page .yc .yc-teams button[data-yc]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;padding:16px 8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:700 13px Inter,sans-serif;text-align:center}
+.home-page .yc .yc-teams button[data-yc] img{width:40px;height:28px;margin:0;border-radius:4px;object-fit:cover}
+.home-page .yc .yc-teams button[data-yc]::after{content:"Follow"!important;position:static;margin:0;padding:5px 18px;border:1px solid var(--sky);border-radius:20px;font-size:11px;color:var(--link)}
+.home-page .yc .yc-teams button[data-yc][aria-pressed="true"]{border-color:var(--sky)}
+.home-page .yc .yc-teams button[data-yc][aria-pressed="true"]::after{content:"Following ✓"!important;background:var(--sky);color:#071B29}
+.home-page .yc .yc-teams>button:not([data-yc]){grid-column:1/-1;justify-self:center}
+/* Tournaments: our own clean tiles */
+.home-page .majors>div:last-child>a{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.home-page .majors>div:last-child>a::before,.home-page .majors>div:last-child>a::after{display:none!important}
+/* Fan Zone */
+.home-page .duo .card{border-radius:12px;padding:18px;overflow:hidden}
+.home-page .duo .semi>header{background:none;color:var(--ink);padding:0 0 12px}.home-page .duo .semi>header *{color:var(--ink)}
+.home-page .duo .semi button{min-height:36px;padding:6px 14px;font-size:12px}
+@media(max-width:700px){.home-page .duo{grid-template-columns:1fr!important}.home-page .duo .semi{display:none!important}
+ .home-page .yc .yc-teams{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .home-page .yc .yc-head{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center}.home-page .yc .yc-head a{font-size:12px}
+ .matchp .phead h1{margin:8px 0 0;font-size:24px}
+ .matchp .maintabs{display:flex;overflow:visible;margin:4px 0 0;gap:0}.matchp .maintabs>*{flex:1 1 auto;min-width:0;padding:10px 2px;text-align:center;font-size:12px}
+ .matchp #filters{display:block;margin:8px 0;padding:0;min-height:0;border:0}.matchp #filters .fg{display:flex;gap:4px;margin:0;overflow:visible}
+ .matchp #filters .fg button{flex:1 1 auto;min-width:0;min-height:32px;margin:0;padding:6px 3px;font-size:11px}
+ .matchp #out{margin-top:0;padding-top:0;min-height:0}}
+.matchp #filters{margin-block:10px;min-height:0}.matchp #out{margin-top:0}
+/* More sheet */
+.msheet{position:fixed;inset:0;z-index:200;background:#0008;display:flex;align-items:flex-end}.msheet[hidden]{display:none}
+.msheet>div{width:100%;max-height:80%;overflow:auto;background:var(--card);color:var(--ink);border-radius:16px 16px 0 0;padding:8px 18px 24px}
+.msheet .mhead{display:flex;justify-content:space-between;align-items:center}.msheet h4{margin:14px 0 2px;font-size:11px;text-transform:uppercase;color:var(--mut)}
+.msheet a,.msheet>div>button{display:flex;justify-content:space-between;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font:600 14px Inter,sans-serif;text-decoration:none}.msheet i{font-style:normal}
+@media(max-width:700px){.matchp .maintabs a.icc{font-size:12px;padding:10px 2px}}

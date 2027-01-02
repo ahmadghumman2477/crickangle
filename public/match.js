@@ -61,7 +61,7 @@ function matchCard(m){
   const sched=p.series==='Other matches'?'':`/fixtures?series=${encodeURIComponent(p.series)}${/^[0-9a-f-]{36}$/i.test(m.series_id||'')?'&sid='+m.series_id:''}#schedule`;
   const link=`<a href="${mEsc(card)}">${kind==='up'?'Match info':'Scorecard'}</a>`+(sched?`<a href="${mEsc(sched)}">Schedule</a>`:'')+(kind==='up'?`<span class="mc-when">${mEsc(mWhen(m))}</span>`:'');
   return `<div class="mc" data-href="${mEsc(card)}"><div class="mc-top"><span class="st ${kind==='live'?'live':kind}">${/abandon|no result/.test(st)?'Abandoned':/postpone/.test(st)?'Postponed':/cancel/.test(st)?'Cancelled':/delay|rain stop/.test(st)&&kind!=='res'?'Delayed':{res:'Result',live:'Live',up:'Upcoming'}[kind]}</span><span>${mEsc(where)}</span></div>`+
-  (m.teams||[]).slice(0,2).map((n,i)=>mRow(n,kind==='up'||(sc[i]?.r==='0/0'&&!sc[i]?.o)?'':sc[i]?.r||'',kind==='up'?'':[sc[i]?.p,sc[i]?.o&&'('+sc[i].o+')'].filter(Boolean).join(' '),mBadge(m,n),win>=0&&win!==i)).join('')+
+  batOrder(m,sc).filter(i=>i<(m.teams||[]).length).map(i=>[m.teams[i],i]).map(([n,i])=>mRow(n,kind==='up'||(sc[i]?.r==='0/0'&&!sc[i]?.o)?'':sc[i]?.r||'',kind==='up'?'':[sc[i]?.p,sc[i]?.o&&'('+sc[i].o+')'].filter(Boolean).join(' '),mBadge(m,n),win>=0&&win!==i)).join('')+
   `<p class="mc-res" title="${mEsc(m.status)}">${mEsc(mStatus(m,kind))}</p>${mAge(m)}<div class="mc-foot">${link}</div></div>`;
 }
 // A tap anywhere on a score box opens its scorecard
@@ -78,3 +78,13 @@ mStatus=function(m,kind){
   if(!out(s[first])&&parseFloat(s[0].o)===parseFloat(s[1].o))return text;
   return `${m.teams[1-first]} chasing ${parseInt(s[first].r,10)+1}`;
 };
+
+// The side that batted first is listed on top
+function batOrder(m,sc){
+  const t=(m.teams||[]).slice(0,2),st=String(m.status||''),who=t.findIndex(n=>st.startsWith(n));
+  let f=-1;
+  if(who>=0){if(/(opt|chose|elected)[^,]*bat|won by .*run/i.test(st)&&!/innings and/i.test(st))f=who;else if(/(opt|chose|elected)[^,]*(bowl|field)|won by .*(wkt|wicket)/i.test(st))f=1-who}
+  if(f<0){const a=sc[0]||{},b=sc[1]||{},has=x=>x.r&&!(x.r==='0/0'&&!x.o);
+    if(has(a)!==has(b))f=has(a)?0:1;else f=parseFloat(b.o)>parseFloat(a.o)?1:0}
+  return f===1?[1,0]:[0,1];
+}
