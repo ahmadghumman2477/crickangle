@@ -55,14 +55,3 @@ const pick=i=>{panes.forEach((p,j)=>p.hidden=i!==j);[...bar.children].forEach((b
 heads.forEach((h,i)=>{const b=document.createElement('button');b.type='button';b.textContent=['Points table','Race to final','Schedule and results'][i]||h.textContent;b.onclick=()=>pick(i);bar.append(b)});
 panes[0].before(bar);pick(0)})();
 
-// Team analytics: an estimate from the current points table
-(()=>{const main=document.getElementById('main'),bar=main.querySelector('.wtc-tabs');if(!bar)return;
-const pane=document.createElement('section');pane.hidden=true;bar.after(pane);
-const b=document.createElement('button');b.type='button';b.textContent='Team analytics';bar.append(b);
-const draw=()=>{const t=[...main.querySelectorAll('.race')].map(r=>{const x=r.textContent,m=x.match(/([\d.]+)% now\D+([\d.]+)% possible\D+(\d+) Tests? left/);return m&&{name:x.split(m[0])[0].replace(/(In top two|In contention|Eliminated)/,'').trim(),now:+m[1],max:+m[2],left:+m[3],out:/Eliminated/.test(x)}}).filter(Boolean);
-if(!t.length){pane.innerHTML='<p class="card thist">Analytics will show when the points table loads.</p>';return}
-const w=x=>x.out?0:Math.pow((x.now*.6+x.max*.4)/100,6),sum=t.reduce((s,x)=>s+w(x),0),second=[...t].sort((a,c)=>c.now-a.now)[1].now;
-pane.innerHTML='<h2>Chance of reaching the final</h2><p>A CrickAngle estimate from points percentage now and the most still possible. It is not an official forecast and does not weigh opponents or venues.</p><div class="tgrid">'+t.map(x=>{const c=x.out?0:Math.min(95,Math.max(1,Math.round(200*w(x)/sum))),gap=(x.now-second).toFixed(1);return `<div class="card tmc"><small>${x.name}</small><b class="tpc">${c}%</b><progress max="100" value="${c}"></progress><span>${x.out?'Cannot reach the top two on the current table.':`${gap>=0?'Holds a top-two position':`${-gap} points of PCT behind second`}. Can reach ${x.max}% with ${x.left} Test${x.left===1?'':'s'} left.`}</span></div>`}).join('')+'</div>'};
-b.onclick=()=>{main.querySelectorAll(':scope>section').forEach(s=>s.hidden=s!==pane);[...bar.children].forEach(c=>c.classList.toggle('on',c===b));draw()};
-bar.addEventListener('click',e=>{if(e.target!==b&&e.target.closest('button')){pane.hidden=true;b.classList.remove('on')}});
-if(location.hash==='#analytics')setTimeout(()=>b.click(),1500)})();

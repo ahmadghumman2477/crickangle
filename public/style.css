@@ -889,3 +889,8 @@ html,body{overflow-x:clip}
 .allt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.allt a{padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;font-weight:700}
 .tpc{font-size:28px}.tmc progress{width:100%;accent-color:var(--sky)}.trophy{max-width:360px;width:100%;border-radius:12px}
 main.tour .wtc-tabs button{flex:0 1 auto}@media(max-width:700px){main.tour .wtc-tabs{display:flex}main.tour .wtc-tabs button{flex:1}}
+
+.pbar{display:block;grid-column:1/-1;background:#071B29;color:#fff;border-radius:14px;padding:18px 20px;margin:16px 0;text-decoration:none}.pbar b{display:block;font:700 24px 'Barlow Condensed',sans-serif;color:var(--sky)}.pbar span{font-size:13px}
+.pdis{padding:12px 16px;border-left:4px solid var(--sky);font-size:13px}
+.prd h2{margin:6px 0 12px}.prd h3{font-size:14px;margin:14px 0 4px}.prd li{font-size:13px;margin:3px 0}
+.pvs{display:flex;justify-content:space-between;font-weight:700}.pvs div:last-child{text-align:right}.pvs b{display:block;font-size:28px}.prd progress{width:100%;accent-color:var(--sky)}
